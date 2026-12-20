@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "CloudBeaver CE · 五库版运行架构",
+    "output": "cloudbeaver.html",
+    "quality_profile": "standard"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "浏览器",
+      "sublabel": "连接向导与 SQL 编辑器",
+      "detail": "工作区源码 · driverList.gql、WebServiceBindingSQL.java"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "CloudBeaver CE",
+      "sublabel": "Jetty 与 GraphQL",
+      "detail": "工作区源码 · CBApplication.java、WebServiceBindingCore.java"
+    },
+    {
+      "id": "reg",
+      "type": "backend",
+      "label": "驱动注册表",
+      "sublabel": "过滤未注册的驱动",
+      "detail": "工作区源码 · WebDriverRegistry.java、plugin.xml"
+    },
+    {
+      "id": "sql",
+      "type": "backend",
+      "label": "连接与 SQL 服务",
+      "sublabel": "会话、上下文与异步任务",
+      "detail": "工作区源码 · WebConnectionConfigInputHandler.java、WebServiceBindingSQL.java"
+    },
+    {
+      "id": "jdbc",
+      "type": "backend",
+      "label": "JDBC 驱动",
+      "sublabel": "按连接选择数据库",
+      "detail": "工作区源码 · plugin.xml、WebConnectionConfigInputHandler.java"
+    },
+    {
+      "id": "target",
+      "type": "database",
+      "label": "目标业务库",
+      "sublabel": "五种类型中选择一种",
+      "detail": "工作区源码 · plugin.xml"
+    },
+    {
+      "id": "h2",
+      "type": "database",
+      "label": "内部 H2 v2",
+      "sublabel": "工作区管理数据",
+      "detail": "工作区源码 · cloudbeaver-base.conf、CBDatabase.java"
+    }
+  ],
+  "connections": [
+    {
+      "id": "ui-api",
+      "from": "ui",
+      "to": "api",
+      "label": "GraphQL 请求",
+      "detail": "工作区源码 · driverList.gql、WebServiceBindingCore.java"
+    },
+    {
+      "id": "api-reg",
+      "from": "api",
+      "to": "reg",
+      "label": "查询可用驱动",
+      "detail": "工作区源码 · WebServiceCore.java、WebDriverRegistry.java"
+    },
+    {
+      "id": "api-sql",
+      "from": "api",
+      "to": "sql",
+      "label": "提交 SQL",
+      "detail": "工作区源码 · WebServiceBindingSQL.java"
+    },
+    {
+      "id": "sql-jdbc",
+      "from": "sql",
+      "to": "jdbc",
+      "label": "按连接执行",
+      "detail": "工作区源码 · WebServiceBindingSQL.java、WebConnectionConfigInputHandler.java"
+    },
+    {
+      "id": "jdbc-target",
+      "from": "jdbc",
+      "to": "target",
+      "label": "访问业务数据",
+      "detail": "工作区源码 · plugin.xml"
+    },
+    {
+      "id": "api-h2",
+      "from": "api",
+      "to": "h2",
+      "label": "管理数据读写",
+      "detail": "工作区源码 · CBDatabase.java、cloudbeaver-base.conf"
+    }
+  ]
+}

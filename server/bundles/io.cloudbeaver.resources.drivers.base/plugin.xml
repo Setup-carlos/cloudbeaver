@@ -1,70 +1,44 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <plugin>
-    <!-- Resource mappings -->
     <extension point="org.jkiss.dbeaver.resources">
-        <resource name="drivers/db2"/>
-        <resource name="drivers/db2-jt400"/>
-        <resource name="drivers/duckdb"/>
+        <resource name="drivers/dameng"/>
+        <resource name="drivers/dws"/>
         <resource name="drivers/mysql/mysql8"/>
-        <resource name="drivers/mariadb"/>
         <resource name="drivers/oracle"/>
         <resource name="drivers/postgresql"/>
-        <resource name="drivers/clickhouse_com"/>
-        <resource name="drivers/jaybird"/>
-        <resource name="drivers/h2"/>
         <resource name="drivers/h2_v2"/>
-        <resource name="drivers/h2_v3"/>
-        <resource name="drivers/sqlite/xerial"/>
-        <resource name="drivers/libsql"/>
-        <resource name="drivers/cloudflare/d1"/>
-        <resource name="drivers/mssql/new"/>
-        <resource name="drivers/trino"/>
-        <resource name="drivers/kyuubi"/>
     </extension>
 
-    <!-- Bundles  -->
     <extension point="org.jkiss.dbeaver.product.bundles">
-        <bundle id="drivers.db2" label="DB2 drivers"/>
-        <bundle id="drivers.duckdb" label="DuckDB drivers"/>
-        <bundle id="drivers.jt400" label="DB2 iSeries drivers"/>
+        <bundle id="drivers.dameng" label="Dameng drivers"/>
+        <bundle id="drivers.dws" label="GaussDB(DWS) drivers"/>
         <bundle id="drivers.mysql" label="MySQL drivers"/>
-        <bundle id="drivers.mariadb" label="MariaDB drivers"/>
         <bundle id="drivers.oracle" label="Oracle drivers"/>
         <bundle id="drivers.postgresql" label="PostgreSQL drivers"/>
-        <bundle id="drivers.clickhouse_com" label="Clickhouse drivers"/>
-        <bundle id="drivers.firebird" label="Firebird drivers"/>
-        <bundle id="drivers.h2" label="H2 drivers"/>
         <bundle id="drivers.h2_v2" label="H2 v2 drivers"/>
-        <bundle id="drivers.h2_v3" label="H2 v3 drivers"/>
-        <bundle id="drivers.sqlite.xerial" label="SQLite drivers"/>
-        <bundle id="drivers.libsql" label="LibSQL drivers"/>
-        <bundle id="drivers.cloudflare.d1" label="Cloudflare D1 drivers"/>
-        <bundle id="drivers.mssql.new" label="SQL Server drivers"/>
-        <bundle id="drivers.trino" label="Trino drivers"/>
-        <bundle id="drivers.kyuubi" label="Apache Kyuubi drivers"/>
     </extension>
 
-    <!-- Enabled drivers -->
+    <extension point="org.jkiss.dbeaver.dataSourceProvider">
+        <datasource id="dws" label="GaussDB(DWS)" parent="gaussdb" dataSourceType="gaussdb"
+                    class="org.jkiss.dbeaver.ext.gaussdb.GaussDBDataSourceProvider"
+                    dialect="gaussdb" inheritClients="false">
+            <drivers managable="true">
+                <driver id="dws-jdbc" label="GaussDB(DWS)" categories="sql"
+                        class="com.huawei.gauss200.jdbc.Driver" defaultPort="8000"
+                        sampleURL="jdbc:gaussdb://{host}[:{port}]/[{database}]">
+                    <file type="jar" path="drivers/dws" bundle="drivers.dws"/>
+                    <parameter name="serverType" value="gaussdb"/>
+                    <property name="prepareThreshold" value="0"/>
+                </driver>
+            </drivers>
+        </datasource>
+    </extension>
+
     <extension point="io.cloudbeaver.driver">
-        <driver id="db2:db2"/>
-        <driver id="db2_i:db2_iseries"/>
+        <driver id="dameng:dameng"/>
+        <driver id="dws:dws-jdbc"/>
         <driver id="mysql:mysql8"/>
-        <driver id="mysql:mariaDB"/>
         <driver id="oracle:oracle_thin"/>
         <driver id="postgresql:postgres-jdbc"/>
-        <driver id="jaybird:jaybird"/>
-        <driver id="clickhouse:com_clickhouse"/>
-        <driver id="h2:h2_embedded"/>
-        <driver id="h2:h2_embedded_v2"/>
-        <driver id="h2:h2_embedded_v3"/>
-        <driver id="sqlite:sqlite_jdbc"/>
-        <driver id="sqlite:libsql_jdbc"/>
-        <driver id="cloudflare_d1:cloudflare_d1_jdbc"/>
-        <driver id="sqlserver:microsoft"/>
-        <driver id="generic:trino_jdbc"/>
-        <driver id="duckdb:duckdb_jdbc"/>
-        <driver id="generic:kyuubi_hive"/>
     </extension>
-
-
 </plugin>

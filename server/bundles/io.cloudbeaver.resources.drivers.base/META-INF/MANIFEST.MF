@@ -6,5 +6,6 @@ Bundle-Version: 1.0.161.qualifier
 Bundle-Release-Date: 20270104
 Bundle-Vendor: DBeaver Corp
 Bundle-RequiredExecutionEnvironment: JavaSE-25
+Require-Bundle: org.jkiss.dbeaver.ext.gaussdb
 Bundle-ActivationPolicy: lazy
 Automatic-Module-Name: io.cloudbeaver.resources.drivers.base

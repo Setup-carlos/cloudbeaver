@@ -15,6 +15,6 @@
     </copyright>
 
     <plugin id="io.cloudbeaver.test.platform" version="0.0.0"/>
-    <!-- Logging -->
+    <plugin id="org.jkiss.dbeaver.ext.mssql" version="0.0.0"/>
 
 </feature>

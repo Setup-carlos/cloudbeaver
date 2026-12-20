@@ -4,6 +4,10 @@
 
 CloudBeaver is an open-source, web-based database management application. Its modular frontend provides the database navigator, SQL editor, data editor, administration, and related features, and communicates with the CloudBeaver server through GraphQL.
 
+## Fork documentation
+
+Maintain project-specific documentation in `docs/` alongside the changes it describes. Follow [the maintenance guide](docs/maintenance.md). Track requirements, major changes, verification and performance results, and architectural trade-offs. Update architecture diagrams when boundaries change and record significant decisions in `docs/decisions/`. Distinguish measured results from plans. Exclude secrets, private infrastructure identifiers, build artifacts and raw logs.
+
 ## Frontend
 
 ### Skill selection

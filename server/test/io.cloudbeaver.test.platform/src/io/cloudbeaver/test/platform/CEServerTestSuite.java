@@ -69,6 +69,7 @@ import org.junit.platform.suite.api.Suite;
         NoSessionTest.class,
         ConfigurationModeAccessTest.class,
         ConnectionMetadataLocalizationTest.class,
+        ProductDriversTest.class,
         FileSystemMutationTest.class,
         FileSystemSecurityTest.class,
         CBEventOriginFilterTest.class,

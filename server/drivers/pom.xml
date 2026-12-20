@@ -16,24 +16,13 @@
     </properties>
 
     <modules>
-        <module>clickhouse_com</module>
-        <module>cloudflare_d1</module>
-        <module>db2</module>
-        <module>db2-jt400</module>
-        <module>duckdb</module>
-        <module>h2</module>
+        <module>dameng</module>
+        <module>dws</module>
+        <!-- Internal database -->
         <module>h2_v2</module>
-        <module>h2_v3</module>
-        <module>jaybird</module>
-        <module>kyuubi</module>
-        <module>libsql</module>
         <module>mysql</module>
-        <module>mariadb</module>
         <module>oracle</module>
         <module>postgresql</module>
-        <module>sqlite</module>
-        <module>sqlserver</module>
-        <module>trino</module>
     </modules>
 
     <build>

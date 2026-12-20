@@ -5,6 +5,11 @@
       version="1.0.184.qualifier"
       provider-name="DBeaver Corp">
 
+   <plugin id="org.jkiss.dbeaver.ext.dameng" version="0.0.0"/>
+   <plugin id="org.jkiss.dbeaver.ext.gaussdb" version="0.0.0"/>
+   <plugin id="org.jkiss.dbeaver.ext.mysql" version="0.0.0"/>
+   <plugin id="org.jkiss.dbeaver.ext.oracle" version="0.0.0"/>
+   <plugin id="org.jkiss.dbeaver.ext.postgresql" version="0.0.0"/>
    <plugin id="io.cloudbeaver.resources.drivers.base" version="0.0.0"/>
 
 </feature>

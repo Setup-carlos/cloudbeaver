@@ -27,7 +27,9 @@
     </requires>
 
     <includes id="io.cloudbeaver.ws.feature" version="0.0.0"/>
-    <includes id="org.jkiss.dbeaver.db.feature" version="0.0.0"/>
+    <plugin id="com.dbeaver.jdbc.api" version="0.0.0"/>
+    <plugin id="org.jkiss.dbeaver.ext.generic" version="0.0.0"/>
+    <plugin id="org.jkiss.dbeaver.ext.h2" version="0.0.0"/>
 
     <plugin id="org.jkiss.dbeaver.launcher" version="0.0.0"/>
     <plugin id="io.cloudbeaver.server" version="0.0.0"/>

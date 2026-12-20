@@ -1,7 +1,7 @@
 Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: CloudBeaver Platform Test Suite
-Bundle-SymbolicName: io.cloudbeaver.test.platform
+Bundle-SymbolicName: io.cloudbeaver.test.platform;singleton:=true
 Bundle-Version: 1.0.3.qualifier
 Bundle-Release-Date: 20270104
 Bundle-Vendor: DBeaver Corp
@@ -15,6 +15,7 @@ Require-Bundle: org.eclipse.core.runtime,
  org.jkiss.dbeaver.model.jdbc,
  org.jkiss.dbeaver.registry,
  org.jkiss.dbeaver.data.transfer,
+ org.jkiss.dbeaver.ext.dameng,
  org.jkiss.dbeaver.ext.generic,
  org.jkiss.dbeaver.ext.h2,
  org.jkiss.dbeaver.ext.postgresql,
