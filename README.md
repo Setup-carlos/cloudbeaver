@@ -16,6 +16,7 @@ It is free to use and open-source (licensed under [Apache 2](https://github.com/
 <img src="https://github.com/dbeaver/cloudbeaver/wiki/images/sql-editor-demo.png" width="400"/>
 
 ## Documentation
+- [二次开发与前后端启动（PowerShell）](docs/development.md)
 - [五库精简版开发文档](docs/README.md) · [架构决策](docs/decisions/README.md) · [变更记录](docs/changes/2026-12-21.md)
 - [GitHub WIKI](https://github.com/dbeaver/cloudbeaver/wiki)
 - [Official documentation](https://dbeaver.com/docs/cloudbeaver/)

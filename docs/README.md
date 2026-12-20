@@ -4,6 +4,7 @@
 
 | 要解决的问题 | 阅读或更新位置 |
 |---|---|
+| 如何启动前后端、联调与验证 | [二次开发与本地启动](development.md) |
 | 请求如何到达数据库，在哪里扩展 | [系统架构与代码导航](architecture.md) · [架构图](diagrams/cloudbeaver.svg) |
 | 哪些需求已实现，还缺什么证据 | [二次开发需求台账](requirements.md) |
 | 哪些方案已采纳，何时重新评估 | [架构决策记录](decisions/README.md) |
