@@ -17,11 +17,17 @@
 package io.cloudbeaver.test.platform;
 
 import io.cloudbeaver.CloudbeaverMockTest;
+import io.cloudbeaver.drivers.dws.DwsDataSourceProvider;
 import org.eclipse.core.runtime.Platform;
+import org.jkiss.dbeaver.ext.gaussdb.model.PostgreServerGaussDB;
+import org.jkiss.dbeaver.ext.postgresql.PostgreUtils;
+import org.jkiss.dbeaver.ext.postgresql.model.PostgreDataSource;
 import org.jkiss.dbeaver.model.connection.DBPConnectionConfiguration;
+import org.jkiss.dbeaver.model.runtime.VoidProgressMonitor;
 import org.jkiss.dbeaver.registry.DataSourceProviderRegistry;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 import java.util.Arrays;
 import java.util.Set;
@@ -44,9 +50,42 @@ class ProductDriversTest extends CloudbeaverMockTest {
     }
 
     @Test
+    void dwsReadsFunctionArgumentTypesFromJdbcObjects() throws Exception {
+        var registry = DataSourceProviderRegistry.getInstance();
+        var driver = registry.findDriver("dws:dws-jdbc");
+        Assertions.assertInstanceOf(DwsDataSourceProvider.class, driver.getDataSourceProvider());
+        var source = Mockito.mock(PostgreDataSource.class);
+        var upstream = new PostgreServerGaussDB(source) {};
+        var server = new DwsDataSourceProvider.DwsServerExtension(source);
+        Mockito.when(source.getServerType()).thenReturn(server);
+
+        for (var id : Set.of("dws:dws-jdbc", "postgresql:postgres-jdbc")) {
+            var loader = registry.findDriver(id).getDefaultDriverLoader();
+            loader.loadDriver(new VoidProgressMonitor());
+            var type = loader.getClassLoader().loadClass(id.equals("dws:dws-jdbc")
+                ? "com.huawei.gauss200.jdbc.util.PGobject"
+                : "org.postgresql.util.PGobject");
+            var vector = type.getConstructor().newInstance();
+            type.getMethod("setType", String.class).invoke(vector, "oidvector");
+            var setValue = type.getMethod("setValue", String.class);
+            setValue.invoke(vector, "23 25 1043");
+            if (id.equals("dws:dws-jdbc")) {
+                Assertions.assertFalse(upstream.isPGObject(vector));
+            } else {
+                Assertions.assertTrue(upstream.isPGObject(vector));
+            }
+            Assertions.assertArrayEquals(new long[] {23, 25, 1043}, PostgreUtils.getIdVector(vector, source), id);
+            setValue.invoke(vector, "");
+            Assertions.assertNull(PostgreUtils.getIdVector(vector, source), id);
+        }
+        Assertions.assertThrows(IllegalArgumentException.class, () -> PostgreUtils.getIdVector(new Object(), source));
+    }
+
+    @Test
     void dwsUsesDedicatedJdbcProtocol() throws Exception {
         var driver = DataSourceProviderRegistry.getInstance().findDriver("dws:dws-jdbc");
         Assertions.assertNotNull(driver);
+        Assertions.assertEquals("GaussDB", driver.getName());
         Assertions.assertEquals("com.huawei.gauss200.jdbc.Driver", driver.getDriverClassName());
         var connection = new DBPConnectionConfiguration();
         connection.setHostName("warehouse.example.com");

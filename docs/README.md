@@ -8,7 +8,7 @@
 | 请求如何到达数据库，在哪里扩展 | [系统架构与代码导航](architecture.md) · [架构图](diagrams/cloudbeaver.svg) |
 | 哪些需求已实现，还缺什么证据 | [二次开发需求台账](requirements.md) |
 | 哪些方案已采纳，何时重新评估 | [架构决策记录](decisions/README.md) |
-| 为什么裁剪，怎样复现和回退 | [CHG-001、002 变更记录](changes/2026-12-21.md) |
+| 为什么裁剪，怎样复现和回退 | [五库版变更记录](changes/2026-12-21.md) |
 | 体积节省多少，运行性能如何测 | [基线与性能测试方案](performance/README.md) |
 | 当前方案的收益、局限和演进条件 | [架构评估](assessment.md) |
 | 增加需求、发布、压测时怎么记录 | [维护规范与模板](maintenance.md) |
@@ -19,7 +19,7 @@
 
 ## 当前交付
 
-- 精简包 `cloudbeaver-five-db.zip` 为本机生成物，78,852,243 字节。文件名可复用，核对版本请用 [SHA-256 清单](evidence/release.sha256)。
+- 精简包 `cloudbeaver-five-db.zip` 为本机生成物，78,838,246 字节。文件名可复用，核对版本请用 [SHA-256 清单](evidence/release.sha256)。
 - 分支 `dev_1220`，基点 `b20821a78`。裁剪涉及 13 个后端文件，源码与文档一同纳入版本管理。
 - **下一步** 用授权测试账号完成 PostgreSQL 及真实华为 GaussDB(DWS) 的只读验证。测试环境的 openGauss 只能提供额外兼容性证据。
 

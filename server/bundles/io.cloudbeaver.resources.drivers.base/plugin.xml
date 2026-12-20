@@ -11,7 +11,7 @@
 
     <extension point="org.jkiss.dbeaver.product.bundles">
         <bundle id="drivers.dameng" label="Dameng drivers"/>
-        <bundle id="drivers.dws" label="GaussDB(DWS) drivers"/>
+        <bundle id="drivers.dws" label="GaussDB drivers"/>
         <bundle id="drivers.mysql" label="MySQL drivers"/>
         <bundle id="drivers.oracle" label="Oracle drivers"/>
         <bundle id="drivers.postgresql" label="PostgreSQL drivers"/>
@@ -19,11 +19,11 @@
     </extension>
 
     <extension point="org.jkiss.dbeaver.dataSourceProvider">
-        <datasource id="dws" label="GaussDB(DWS)" parent="gaussdb" dataSourceType="gaussdb"
-                    class="org.jkiss.dbeaver.ext.gaussdb.GaussDBDataSourceProvider"
+        <datasource id="dws" label="GaussDB" parent="gaussdb" dataSourceType="gaussdb"
+                    class="io.cloudbeaver.drivers.dws.DwsDataSourceProvider"
                     dialect="gaussdb" inheritClients="false">
             <drivers managable="true">
-                <driver id="dws-jdbc" label="GaussDB(DWS)" categories="sql"
+                <driver id="dws-jdbc" label="GaussDB" categories="sql"
                         class="com.huawei.gauss200.jdbc.Driver" defaultPort="8000"
                         sampleURL="jdbc:gaussdb://{host}[:{port}]/[{database}]">
                     <file type="jar" path="drivers/dws" bundle="drivers.dws"/>

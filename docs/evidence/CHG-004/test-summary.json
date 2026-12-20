@@ -1,0 +1,16 @@
+{
+  "name": "io.cloudbeaver.test.platform.CEServerTestSuite",
+  "tests": "354",
+  "failures": "0",
+  "errors": "0",
+  "skipped": "0",
+  "time": "61.658",
+  "date": "2026-12-21",
+  "locale": "en_US",
+  "testcase_count": 354,
+  "driver_tests": [
+    "dwsUsesDedicatedJdbcProtocol",
+    "dwsReadsFunctionArgumentTypesFromJdbcObjects",
+    "onlyBusinessDriversArePublishedByTheProduct"
+  ]
+}
