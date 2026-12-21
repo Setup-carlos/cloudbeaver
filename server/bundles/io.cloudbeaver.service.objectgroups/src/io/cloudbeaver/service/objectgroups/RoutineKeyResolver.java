@@ -62,7 +62,14 @@ public final class RoutineKeyResolver {
         @Nullable String description
     ) {}
 
+    public record RoutineDefinitionResult(
+        @NotNull String objectId,
+        @Nullable String definition,
+        @Nullable String error
+    ) {}
+
     private record RawRoutineRow(
+        long oid,
         @NotNull String prokind,
         @NotNull String packageName,
         @NotNull String name,
@@ -180,6 +187,82 @@ public final class RoutineKeyResolver {
         }
     }
 
+    @NotNull
+    public static Map<String, RoutineDefinitionResult> readRoutineDefinitions(
+        @NotNull DBRProgressMonitor monitor,
+        @NotNull WebConnectionInfo connectionInfo,
+        @NotNull String catalogName,
+        @NotNull String schemaName,
+        @NotNull Set<String> targetObjectIds
+    ) throws DBWebException {
+        if (targetObjectIds.isEmpty()) {
+            return Map.of();
+        }
+        DBPDataSource dataSource = connectionInfo.getDataSource();
+        if (dataSource == null) {
+            throw new DBWebException("Connection is not open: " + connectionInfo.getId());
+        }
+        DBPDriver driver = connectionInfo.getDataSourceContainer().getDriver();
+        String providerId = driver.getProviderId().toLowerCase(Locale.ROOT);
+        boolean isGauss = GAUSS_PROVIDER_IDS.contains(providerId);
+        if (!isGauss && !PG_PROVIDER_IDS.contains(providerId)) {
+            throw new DBWebException("Object groups are only supported for GaussDB/DWS and PostgreSQL connections");
+        }
+
+        try (JDBCSession session = DBUtils.openMetaSession(monitor, dataSource, "Export routine definitions for object groups")) {
+            assertMatchingDatabase(session, catalogName);
+            List<RawRoutineRow> rawRows = readRawRoutines(session, schemaName, isGauss);
+            Set<Long> allTypeOids = new LinkedHashSet<>();
+            for (RawRoutineRow row : rawRows) {
+                allTypeOids.addAll(row.inputTypeOids());
+            }
+            Map<Long, String> resolvedTypes = resolveTypeNames(session, allTypeOids);
+            Map<String, Long> oidByKey = new HashMap<>(rawRows.size());
+            for (RawRoutineRow row : rawRows) {
+                List<String> argTypes = new ArrayList<>(row.inputTypeOids().size());
+                boolean complete = true;
+                for (Long oid : row.inputTypeOids()) {
+                    String qName = resolvedTypes.get(oid);
+                    if (qName == null) {
+                        complete = false;
+                        break;
+                    }
+                    argTypes.add(qName);
+                }
+                if (complete) {
+                    oidByKey.put(buildObjectKey(row.packageName(), row.prokind(), row.name(), argTypes), row.oid());
+                }
+            }
+
+            Map<String, RoutineDefinitionResult> results = new HashMap<>(targetObjectIds.size());
+            for (String objectId : targetObjectIds) {
+                Long oid = oidByKey.get(objectId);
+                if (oid == null) {
+                    results.put(objectId, new RoutineDefinitionResult(objectId, null, "Routine not found or not accessible"));
+                    continue;
+                }
+                try (JDBCPreparedStatement stmt = session.prepareStatement("SELECT pg_catalog.pg_get_functiondef(?)::text")) {
+                    stmt.setLong(1, oid);
+                    try (JDBCResultSet rs = stmt.executeQuery()) {
+                        if (!rs.next() || rs.getString(1) == null) {
+                            results.put(objectId, new RoutineDefinitionResult(objectId, null, "Empty definition returned"));
+                        } else {
+                            String normalized = RoutineExportBuilder.normalizeFunctionDef(rs.getString(1), isGauss);
+                            results.put(objectId, new RoutineDefinitionResult(objectId, normalized, null));
+                        }
+                    }
+                } catch (SQLException e) {
+                    results.put(objectId, new RoutineDefinitionResult(objectId, null, "SQLSTATE " + e.getSQLState()));
+                }
+            }
+            return results;
+        } catch (DBWebException e) {
+            throw e;
+        } catch (DBException | SQLException e) {
+            throw new DBWebException("Failed to export routine definitions", e);
+        }
+    }
+
     private static void assertMatchingDatabase(@NotNull JDBCSession session, @NotNull String expectedCatalog) throws SQLException, DBWebException {
         if (expectedCatalog.isBlank()) {
             return;
@@ -205,6 +288,7 @@ public final class RoutineKeyResolver {
         String sql = isGauss
             ? """
               SELECT
+                  p.oid AS routine_oid,
                   COALESCE(pk.pkgname, '') AS package_name,
                   p.prokind::text AS prokind,
                   p.proname AS routine_name,
@@ -220,6 +304,7 @@ public final class RoutineKeyResolver {
               """
             : """
               SELECT
+                  p.oid AS routine_oid,
                   '' AS package_name,
                   p.prokind::text AS prokind,
                   p.proname AS routine_name,
@@ -238,12 +323,14 @@ public final class RoutineKeyResolver {
             stmt.setString(1, schemaName);
             try (JDBCResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    String packageName = rs.getString(1);
-                    String prokind = rs.getString(2);
-                    String routineName = rs.getString(3);
-                    String oidVector = rs.getString(4);
-                    String description = rs.getString(5);
+                    long oid = rs.getLong(1);
+                    String packageName = rs.getString(2);
+                    String prokind = rs.getString(3);
+                    String routineName = rs.getString(4);
+                    String oidVector = rs.getString(5);
+                    String description = rs.getString(6);
                     rows.add(new RawRoutineRow(
+                        oid,
                         prokind == null ? "f" : prokind,
                         packageName == null ? "" : packageName,
                         routineName,

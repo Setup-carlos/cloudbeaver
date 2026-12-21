@@ -51,6 +51,70 @@ type ObjectGroupDissolvePreview @since(version: "26.3.2") {
     conflictingChildNames: [String!]!
 }
 
+type ObjectGroupRule @since(version: "26.3.2") {
+    ruleId: ID!
+    priority: Int!
+    matchKind: String!
+    pattern: String!
+    segmentIndex: Int
+    parentId: ID!
+    targetGroupId: ID
+    enabled: Boolean!
+}
+
+type ObjectGroupRuleMutationResult @since(version: "26.3.2") {
+    ruleId: ID!
+    revision: Int!
+}
+
+type ObjectGroupRuleNewGroup @since(version: "26.3.2") {
+    parentId: ID!
+    name: String!
+}
+
+type ObjectGroupRuleAssignment @since(version: "26.3.2") {
+    objectId: ID!
+    fromGroupId: ID
+    toGroupId: ID
+    toGroupName: String!
+    parentId: ID!
+    ruleId: ID!
+    createsGroup: Boolean!
+}
+
+type ObjectGroupRulePreview @since(version: "26.3.2") {
+    revision: Int!
+    newGroups: [ObjectGroupRuleNewGroup!]!
+    assignments: [ObjectGroupRuleAssignment!]!
+    lockedCount: Int!
+    unchangedCount: Int!
+    unmatchedCount: Int!
+}
+
+type ObjectGroupRuleApplyResult @since(version: "26.3.2") {
+    createdGroupCount: Int!
+    assignedCount: Int!
+    lockedCount: Int!
+    unmatchedCount: Int!
+    revision: Int!
+}
+
+type ObjectGroupExportManifestEntry @since(version: "26.3.2") {
+    objectId: ID!
+    relativePath: String!
+    status: String!
+    error: String
+}
+
+type ObjectGroupExportResult @since(version: "26.3.2") {
+    format: String!
+    fileName: String!
+    contentBase64: String!
+    succeededCount: Int!
+    failedCount: Int!
+    manifest: [ObjectGroupExportManifestEntry!]!
+}
+
 extend type Query {
     "Lists routine groups and visible memberships for the current user's scope."
     objectGroupsList(
@@ -76,6 +140,33 @@ extend type Query {
         schemaName: String!
         groupId: ID!
     ): ObjectGroupDissolvePreview! @since(version: "26.3.2")
+
+    "Lists automatic grouping rules configured for the caller's scope."
+    objectGroupsRules(
+        projectId: ID!
+        connectionId: ID!
+        catalogName: String!
+        schemaName: String!
+    ): [ObjectGroupRule!]! @since(version: "26.3.2")
+
+    "Previews rule-based group assignments without writing changes."
+    objectGroupsPreviewRules(
+        projectId: ID!
+        connectionId: ID!
+        catalogName: String!
+        schemaName: String!
+    ): ObjectGroupRulePreview! @since(version: "26.3.2")
+
+    "Exports visible routines in the selected group as a base64 ZIP bundle or merged SQL script."
+    objectGroupsExport(
+        projectId: ID!
+        connectionId: ID!
+        catalogName: String!
+        schemaName: String!
+        groupId: ID!
+        recursive: Boolean
+        format: String!
+    ): ObjectGroupExportResult! @since(version: "26.3.2")
 }
 
 extend type Mutation {
@@ -114,4 +205,40 @@ extend type Mutation {
         groupId: ID!
         expectedRevision: Int!
     ): ObjectGroupMutationResult! @since(version: "26.3.2")
+
+    "Creates or updates an automatic grouping rule inside the caller's scope."
+    objectGroupsSaveRule(
+        projectId: ID!
+        connectionId: ID!
+        catalogName: String!
+        schemaName: String!
+        ruleId: ID
+        priority: Int!
+        matchKind: String!
+        pattern: String!
+        segmentIndex: Int
+        parentId: ID!
+        targetGroupId: ID
+        enabled: Boolean!
+        expectedRevision: Int!
+    ): ObjectGroupRuleMutationResult! @since(version: "26.3.2")
+
+    "Deletes an automatic grouping rule inside the caller's scope."
+    objectGroupsDeleteRule(
+        projectId: ID!
+        connectionId: ID!
+        catalogName: String!
+        schemaName: String!
+        ruleId: ID!
+        expectedRevision: Int!
+    ): ObjectGroupMutationResult! @since(version: "26.3.2")
+
+    "Applies enabled automatic grouping rules atomically while preserving manual and excluded items."
+    objectGroupsApplyRules(
+        projectId: ID!
+        connectionId: ID!
+        catalogName: String!
+        schemaName: String!
+        expectedRevision: Int!
+    ): ObjectGroupRuleApplyResult! @since(version: "26.3.2")
 }

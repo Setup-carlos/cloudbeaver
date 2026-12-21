@@ -23,8 +23,14 @@ import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore.GroupCatalog;
 import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore.MoveResult;
 import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore.MutationResult;
 import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore.ObjectGroupAccessException;
+import io.cloudbeaver.service.objectgroups.RoutineRulesEngine.RoutineEntry;
 import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore.ObjectGroupConflictException;
+import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore.RuleApplyResult;
+import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore.RuleMutationResult;
+import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore.RulePreviewResult;
+import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore.RuleRecord;
 import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore.SaveGroupRequest;
+import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore.SaveRuleRequest;
 import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore.ScopeKey;
 import org.jkiss.dbeaver.DBException;
 import org.junit.jupiter.api.AfterEach;
@@ -352,6 +358,66 @@ public class ObjectGroupsStoreTest {
             () -> store.dissolve(scope, p1.groupId(), topDup.revision(), VISIBLE)
         );
         Assertions.assertEquals(3, store.list(scope, VISIBLE).groups().size());
+    }
+
+    @Test
+    public void ruleCrudPreviewApplyDissolveDisableAndDeleteWorkEndToEnd() throws Exception {
+        ScopeKey scope = new ScopeKey("u1", "proj", "conn", "db", "public");
+        String fnCust = RoutineKeyResolver.buildObjectKey("", "f", "fn_cust_get", List.of());
+        String fnOrd = RoutineKeyResolver.buildObjectKey("", "f", "fn_ord_add", List.of());
+        String fnExcl = RoutineKeyResolver.buildObjectKey("", "f", "fn_cust_excl", List.of());
+        Set<String> allVisible = Set.of(fnCust, fnOrd, fnExcl);
+        List<RoutineEntry> entries = List.of(
+            new RoutineEntry(fnCust, "f", "fn_cust_get"),
+            new RoutineEntry(fnOrd, "f", "fn_ord_add"),
+            new RoutineEntry(fnExcl, "f", "fn_cust_excl")
+        );
+
+        MutationResult custGroup = store.saveGroup(
+            scope,
+            new SaveGroupRequest(null, ObjectGroupsStore.ROOT_GROUP_ID, "cust", null, 0, List.of(), 0),
+            allVisible
+        );
+        // Explicitly ungroup fnExcl -> marks EXCLUDED so rules skip it
+        MoveResult excluded = store.moveMembers(scope, ObjectGroupsStore.ROOT_GROUP_ID, List.of(fnExcl), custGroup.revision(), allVisible);
+
+        RuleMutationResult prefixRule = store.saveRule(
+            scope,
+            new SaveRuleRequest(null, 10, "PREFIX", "fn_cust_", null, ObjectGroupsStore.ROOT_GROUP_ID, custGroup.groupId(), true, excluded.revision())
+        );
+        RuleMutationResult segRule = store.saveRule(
+            scope,
+            new SaveRuleRequest(null, 20, "SEGMENT", "_", 2, ObjectGroupsStore.ROOT_GROUP_ID, null, true, prefixRule.revision())
+        );
+        Assertions.assertEquals(2, store.listRules(scope).size());
+
+        RulePreviewResult preview = store.previewRules(scope, entries);
+        Assertions.assertEquals(1, preview.lockedCount());
+        Assertions.assertEquals(1, preview.newGroups().size());
+        Assertions.assertEquals("ord", preview.newGroups().get(0).name());
+        Assertions.assertEquals(2, preview.assignments().size());
+
+        RuleApplyResult applied = store.applyRules(scope, entries, segRule.revision());
+        Assertions.assertEquals(1, applied.createdGroupCount());
+        Assertions.assertEquals(2, applied.assignedCount());
+        Assertions.assertEquals(1, applied.lockedCount());
+
+        // Re-running is idempotent
+        RulePreviewResult rerun = store.previewRules(scope, entries);
+        Assertions.assertTrue(rerun.newGroups().isEmpty());
+        Assertions.assertTrue(rerun.assignments().isEmpty());
+        Assertions.assertEquals(2, rerun.unchangedCount());
+
+        // Dissolving custGroup disables prefixRule targeting it
+        MutationResult dissolved = store.dissolve(scope, custGroup.groupId(), applied.revision(), allVisible);
+        List<RuleRecord> afterDissolve = store.listRules(scope);
+        RuleRecord updatedPrefix = afterDissolve.stream().filter(r -> r.ruleId().equals(prefixRule.ruleId())).findFirst().orElseThrow();
+        Assertions.assertFalse(updatedPrefix.enabled());
+        Assertions.assertNull(updatedPrefix.targetGroupId());
+
+        // Delete rule bumps revision and removes rule
+        store.deleteRule(scope, segRule.ruleId(), dissolved.revision());
+        Assertions.assertEquals(1, store.listRules(scope).size());
     }
 
     private Connection openPrefixedConnection() throws SQLException {

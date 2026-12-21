@@ -11,9 +11,14 @@ import {
   GraphQLService,
   type ObjectGroupCatalog,
   type ObjectGroupDissolvePreview,
+  type ObjectGroupExportResult,
   type ObjectGroupMoveResult,
   type ObjectGroupMutationResult,
   type ObjectGroupRoutine,
+  type ObjectGroupRule,
+  type ObjectGroupRuleApplyResult,
+  type ObjectGroupRuleMutationResult,
+  type ObjectGroupRulePreview,
 } from '@cloudbeaver/core-sdk';
 
 import type { IObjectGroupScope } from './resolveScope.js';
@@ -95,5 +100,69 @@ export class ObjectGroupsApiService {
     });
 
     return response.objectGroupsDissolve;
+  }
+
+  async listRules(scope: IObjectGroupScope): Promise<ObjectGroupRule[]> {
+    const response = await this.graphQLService.sdk.objectGroupsRules(scope);
+
+    return response.objectGroupsRules;
+  }
+
+  async saveRule(
+    scope: IObjectGroupScope,
+    params: {
+      ruleId?: string;
+      priority: number;
+      matchKind: 'PREFIX' | 'SEGMENT';
+      pattern: string;
+      segmentIndex?: number;
+      parentId: string;
+      targetGroupId?: string;
+      enabled: boolean;
+      expectedRevision: number;
+    },
+  ): Promise<ObjectGroupRuleMutationResult> {
+    const response = await this.graphQLService.sdk.objectGroupsSaveRule({
+      ...scope,
+      ...params,
+    });
+
+    return response.objectGroupsSaveRule;
+  }
+
+  async deleteRule(scope: IObjectGroupScope, ruleId: string, expectedRevision: number): Promise<ObjectGroupMutationResult> {
+    const response = await this.graphQLService.sdk.objectGroupsDeleteRule({
+      ...scope,
+      ruleId,
+      expectedRevision,
+    });
+
+    return response.objectGroupsDeleteRule;
+  }
+
+  async previewRules(scope: IObjectGroupScope): Promise<ObjectGroupRulePreview> {
+    const response = await this.graphQLService.sdk.objectGroupsPreviewRules(scope);
+
+    return response.objectGroupsPreviewRules;
+  }
+
+  async applyRules(scope: IObjectGroupScope, expectedRevision: number): Promise<ObjectGroupRuleApplyResult> {
+    const response = await this.graphQLService.sdk.objectGroupsApplyRules({
+      ...scope,
+      expectedRevision,
+    });
+
+    return response.objectGroupsApplyRules;
+  }
+
+  async exportRoutines(scope: IObjectGroupScope, groupId: string, recursive: boolean, format: 'ZIP' | 'SQL'): Promise<ObjectGroupExportResult> {
+    const response = await this.graphQLService.sdk.objectGroupsExport({
+      ...scope,
+      groupId,
+      recursive,
+      format,
+    });
+
+    return response.objectGroupsExport;
   }
 }

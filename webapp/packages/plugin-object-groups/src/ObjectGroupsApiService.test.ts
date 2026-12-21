@@ -46,4 +46,30 @@ describe('ObjectGroupsApiService', () => {
     expect(result.catalog.revision).toBe(3);
     expect(result.routines).toHaveLength(1);
   });
+
+  it('calls rule preview, apply, and export endpoints with scope params', async () => {
+    const objectGroupsRules = vi.fn().mockResolvedValue({ objectGroupsRules: [] });
+    const objectGroupsPreviewRules = vi.fn().mockResolvedValue({
+      objectGroupsPreviewRules: { revision: 3, newGroups: [], assignments: [], lockedCount: 1, unchangedCount: 0, unmatchedCount: 0 },
+    });
+    const objectGroupsApplyRules = vi.fn().mockResolvedValue({
+      objectGroupsApplyRules: { createdGroupCount: 0, assignedCount: 0, lockedCount: 1, unmatchedCount: 0, revision: 4 },
+    });
+    const objectGroupsExport = vi.fn().mockResolvedValue({
+      objectGroupsExport: { format: 'ZIP', fileName: 'public_routines.zip', contentBase64: '', succeededCount: 1, failedCount: 0, manifest: [] },
+    });
+    const api = new ObjectGroupsApiService({
+      sdk: { objectGroupsRules, objectGroupsPreviewRules, objectGroupsApplyRules, objectGroupsExport },
+    } as unknown as GraphQLService);
+
+    await api.listRules(scope);
+    const preview = await api.previewRules(scope);
+    const applied = await api.applyRules(scope, 3);
+    const exported = await api.exportRoutines(scope, 'g1', true, 'ZIP');
+
+    expect(preview.lockedCount).toBe(1);
+    expect(applied.revision).toBe(4);
+    expect(exported.fileName).toBe('public_routines.zip');
+    expect(objectGroupsExport).toHaveBeenCalledWith({ ...scope, groupId: 'g1', recursive: true, format: 'ZIP' });
+  });
 });

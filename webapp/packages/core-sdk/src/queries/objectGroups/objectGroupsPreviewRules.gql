@@ -1,0 +1,21 @@
+query objectGroupsPreviewRules($projectId: ID!, $connectionId: ID!, $catalogName: String!, $schemaName: String!) {
+  objectGroupsPreviewRules(projectId: $projectId, connectionId: $connectionId, catalogName: $catalogName, schemaName: $schemaName) {
+    revision
+    newGroups {
+      parentId
+      name
+    }
+    assignments {
+      objectId
+      fromGroupId
+      toGroupId
+      toGroupName
+      parentId
+      ruleId
+      createsGroup
+    }
+    lockedCount
+    unchangedCount
+    unmatchedCount
+  }
+}

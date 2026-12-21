@@ -56,6 +56,30 @@ public class WebServiceBindingObjectGroups extends WebServiceBindingBase<DBWServ
                 getArgumentVal(env, "catalogName"),
                 getArgumentVal(env, "schemaName"),
                 getArgumentVal(env, "groupId")
+            ))
+            .dataFetcher("objectGroupsRules", env -> getService(env).listRules(
+                getWebSession(env),
+                getArgumentVal(env, "projectId"),
+                getArgumentVal(env, "connectionId"),
+                getArgumentVal(env, "catalogName"),
+                getArgumentVal(env, "schemaName")
+            ))
+            .dataFetcher("objectGroupsPreviewRules", env -> getService(env).previewRules(
+                getWebSession(env),
+                getArgumentVal(env, "projectId"),
+                getArgumentVal(env, "connectionId"),
+                getArgumentVal(env, "catalogName"),
+                getArgumentVal(env, "schemaName")
+            ))
+            .dataFetcher("objectGroupsExport", env -> getService(env).exportRoutines(
+                getWebSession(env),
+                getArgumentVal(env, "projectId"),
+                getArgumentVal(env, "connectionId"),
+                getArgumentVal(env, "catalogName"),
+                getArgumentVal(env, "schemaName"),
+                getArgumentVal(env, "groupId"),
+                getArgument(env, "recursive"),
+                getArgumentVal(env, "format")
             ));
 
         model.getMutationType()
@@ -90,6 +114,39 @@ public class WebServiceBindingObjectGroups extends WebServiceBindingBase<DBWServ
                 getArgumentVal(env, "catalogName"),
                 getArgumentVal(env, "schemaName"),
                 getArgumentVal(env, "groupId"),
+                getArgumentVal(env, "expectedRevision")
+            ))
+            .dataFetcher("objectGroupsSaveRule", env -> getService(env).saveRule(
+                getWebSession(env),
+                getArgumentVal(env, "projectId"),
+                getArgumentVal(env, "connectionId"),
+                getArgumentVal(env, "catalogName"),
+                getArgumentVal(env, "schemaName"),
+                getArgument(env, "ruleId"),
+                getArgumentVal(env, "priority"),
+                getArgumentVal(env, "matchKind"),
+                getArgumentVal(env, "pattern"),
+                getArgument(env, "segmentIndex"),
+                getArgumentVal(env, "parentId"),
+                getArgument(env, "targetGroupId"),
+                getArgumentVal(env, "enabled"),
+                getArgumentVal(env, "expectedRevision")
+            ))
+            .dataFetcher("objectGroupsDeleteRule", env -> getService(env).deleteRule(
+                getWebSession(env),
+                getArgumentVal(env, "projectId"),
+                getArgumentVal(env, "connectionId"),
+                getArgumentVal(env, "catalogName"),
+                getArgumentVal(env, "schemaName"),
+                getArgumentVal(env, "ruleId"),
+                getArgumentVal(env, "expectedRevision")
+            ))
+            .dataFetcher("objectGroupsApplyRules", env -> getService(env).applyRules(
+                getWebSession(env),
+                getArgumentVal(env, "projectId"),
+                getArgumentVal(env, "connectionId"),
+                getArgumentVal(env, "catalogName"),
+                getArgumentVal(env, "schemaName"),
                 getArgumentVal(env, "expectedRevision")
             ));
     }

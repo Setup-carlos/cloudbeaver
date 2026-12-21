@@ -1,0 +1,31 @@
+query objectGroupsExport(
+  $projectId: ID!
+  $connectionId: ID!
+  $catalogName: String!
+  $schemaName: String!
+  $groupId: ID!
+  $recursive: Boolean
+  $format: String!
+) {
+  objectGroupsExport(
+    projectId: $projectId
+    connectionId: $connectionId
+    catalogName: $catalogName
+    schemaName: $schemaName
+    groupId: $groupId
+    recursive: $recursive
+    format: $format
+  ) {
+    format
+    fileName
+    contentBase64
+    succeededCount
+    failedCount
+    manifest {
+      objectId
+      relativePath
+      status
+      error
+    }
+  }
+}

@@ -1,0 +1,20 @@
+mutation objectGroupsDeleteRule(
+  $projectId: ID!
+  $connectionId: ID!
+  $catalogName: String!
+  $schemaName: String!
+  $ruleId: ID!
+  $expectedRevision: Int!
+) {
+  objectGroupsDeleteRule(
+    projectId: $projectId
+    connectionId: $connectionId
+    catalogName: $catalogName
+    schemaName: $schemaName
+    ruleId: $ruleId
+    expectedRevision: $expectedRevision
+  ) {
+    groupId
+    revision
+  }
+}

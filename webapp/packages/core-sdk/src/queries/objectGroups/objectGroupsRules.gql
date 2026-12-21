@@ -1,0 +1,12 @@
+query objectGroupsRules($projectId: ID!, $connectionId: ID!, $catalogName: String!, $schemaName: String!) {
+  objectGroupsRules(projectId: $projectId, connectionId: $connectionId, catalogName: $catalogName, schemaName: $schemaName) {
+    ruleId
+    priority
+    matchKind
+    pattern
+    segmentIndex
+    parentId
+    targetGroupId
+    enabled
+  }
+}

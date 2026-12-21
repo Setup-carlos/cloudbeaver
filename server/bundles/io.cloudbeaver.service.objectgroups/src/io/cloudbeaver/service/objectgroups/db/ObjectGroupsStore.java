@@ -16,6 +16,15 @@
  */
 package io.cloudbeaver.service.objectgroups.db;
 
+import io.cloudbeaver.service.objectgroups.RoutineRulesEngine;
+import io.cloudbeaver.service.objectgroups.RoutineRulesEngine.GroupRef;
+import io.cloudbeaver.service.objectgroups.RoutineRulesEngine.MatchKind;
+import io.cloudbeaver.service.objectgroups.RoutineRulesEngine.MemberState;
+import io.cloudbeaver.service.objectgroups.RoutineRulesEngine.NewGroupKey;
+import io.cloudbeaver.service.objectgroups.RoutineRulesEngine.PlannedAssignment;
+import io.cloudbeaver.service.objectgroups.RoutineRulesEngine.RoutineEntry;
+import io.cloudbeaver.service.objectgroups.RoutineRulesEngine.RuleDef;
+import io.cloudbeaver.service.objectgroups.RoutineRulesEngine.RulePreview;
 import org.jkiss.code.NotNull;
 import org.jkiss.code.Nullable;
 import org.jkiss.dbeaver.DBException;
@@ -126,6 +135,66 @@ public class ObjectGroupsStore {
         int directMemberCount,
         int directChildCount,
         @NotNull List<String> conflictingChildNames
+    ) {}
+
+    public record RuleRecord(
+        @NotNull String ruleId,
+        int priority,
+        @NotNull String matchKind,
+        @NotNull String pattern,
+        @Nullable Integer segmentIndex,
+        @NotNull String parentId,
+        @Nullable String targetGroupId,
+        boolean enabled
+    ) {}
+
+    public record SaveRuleRequest(
+        @Nullable String ruleId,
+        int priority,
+        @NotNull String matchKind,
+        @NotNull String pattern,
+        @Nullable Integer segmentIndex,
+        @NotNull String parentId,
+        @Nullable String targetGroupId,
+        boolean enabled,
+        int expectedRevision
+    ) {}
+
+    public record RuleMutationResult(
+        @NotNull String ruleId,
+        int revision
+    ) {}
+
+    public record RulePreviewNewGroup(
+        @NotNull String parentId,
+        @NotNull String name
+    ) {}
+
+    public record RulePreviewAssignment(
+        @NotNull String objectId,
+        @Nullable String fromGroupId,
+        @Nullable String toGroupId,
+        @NotNull String toGroupName,
+        @NotNull String parentId,
+        @NotNull String ruleId,
+        boolean createsGroup
+    ) {}
+
+    public record RulePreviewResult(
+        int revision,
+        @NotNull List<RulePreviewNewGroup> newGroups,
+        @NotNull List<RulePreviewAssignment> assignments,
+        int lockedCount,
+        int unchangedCount,
+        int unmatchedCount
+    ) {}
+
+    public record RuleApplyResult(
+        int createdGroupCount,
+        int assignedCount,
+        int lockedCount,
+        int unmatchedCount,
+        int revision
     ) {}
 
     private final ConnectionSupplier connectionSupplier;
@@ -461,6 +530,344 @@ public class ObjectGroupsStore {
             );
             return new MutationResult(groupId, nextRevision);
         });
+    }
+
+    @NotNull
+    public List<RuleRecord> listRules(@NotNull ScopeKey scope) throws DBException {
+        return withTransaction(db -> {
+            assertActiveUser(db, scope.ownerId());
+            String scopeId = findScopeId(db, scope, false);
+            if (scopeId == null) {
+                return List.of();
+            }
+            return readRules(db, scopeId);
+        });
+    }
+
+    @NotNull
+    public RuleMutationResult saveRule(@NotNull ScopeKey scope, @NotNull SaveRuleRequest request) throws DBException {
+        String matchKindRaw = request.matchKind().strip().toUpperCase();
+        MatchKind matchKind;
+        try {
+            matchKind = MatchKind.valueOf(matchKindRaw);
+        } catch (IllegalArgumentException e) {
+            throw new DBException("Unsupported matchKind: " + request.matchKind());
+        }
+        String pattern = request.pattern();
+        if (pattern.isEmpty() || pattern.length() > 256) {
+            throw new DBException("Rule pattern length must be between 1 and 256");
+        }
+        String parentId = request.parentId().isBlank() ? ROOT_GROUP_ID : request.parentId();
+        Integer segmentIndex = request.segmentIndex();
+        String targetGroupId = request.targetGroupId() == null || request.targetGroupId().isBlank() ? null : request.targetGroupId();
+        if (matchKind == MatchKind.PREFIX) {
+            if (targetGroupId == null || ROOT_GROUP_ID.equals(targetGroupId)) {
+                throw new DBException("PREFIX rule requires a non-root targetGroupId");
+            }
+            segmentIndex = null;
+        } else {
+            if (segmentIndex == null || segmentIndex < 1) {
+                throw new DBException("SEGMENT rule requires segmentIndex >= 1");
+            }
+            targetGroupId = null;
+        }
+        boolean isCreate = request.ruleId() == null || request.ruleId().isBlank();
+        final Integer resolvedSegmentIndex = segmentIndex;
+        final String resolvedTargetGroupId = targetGroupId;
+
+        return withTransaction(db -> {
+            assertActiveUser(db, scope.ownerId());
+            String scopeId = isCreate ? findOrCreateScope(db, scope, request.expectedRevision()) : findScopeId(db, scope, true);
+            if (scopeId == null) {
+                throw new ObjectGroupConflictException("Group scope does not exist or revision is stale");
+            }
+            int nextRevision = bumpRevision(db, scopeId, request.expectedRevision());
+            assertGroupExists(db, scopeId, parentId);
+            if (resolvedTargetGroupId != null) {
+                assertGroupExists(db, scopeId, resolvedTargetGroupId);
+            }
+            String enabledFlag = request.enabled() ? "Y" : "N";
+            String ruleId;
+            if (isCreate) {
+                ruleId = UUID.randomUUID().toString();
+                executeUpdate(
+                    db,
+                    """
+                    INSERT INTO {table_prefix}CB_OBJECT_GROUP_RULE
+                        (SCOPE_ID, RULE_ID, PRIORITY, MATCH_KIND, PATTERN, SEGMENT_INDEX, PARENT_ID, TARGET_GROUP_ID, ENABLED)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    scopeId,
+                    ruleId,
+                    request.priority(),
+                    matchKind.name(),
+                    pattern,
+                    resolvedSegmentIndex,
+                    parentId,
+                    resolvedTargetGroupId,
+                    enabledFlag
+                );
+            } else {
+                ruleId = request.ruleId();
+                int updated = executeUpdate(
+                    db,
+                    """
+                    UPDATE {table_prefix}CB_OBJECT_GROUP_RULE
+                    SET PRIORITY = ?, MATCH_KIND = ?, PATTERN = ?, SEGMENT_INDEX = ?, PARENT_ID = ?, TARGET_GROUP_ID = ?, ENABLED = ?
+                    WHERE SCOPE_ID = ? AND RULE_ID = ?
+                    """,
+                    request.priority(),
+                    matchKind.name(),
+                    pattern,
+                    resolvedSegmentIndex,
+                    parentId,
+                    resolvedTargetGroupId,
+                    enabledFlag,
+                    scopeId,
+                    ruleId
+                );
+                if (updated != 1) {
+                    throw new DBException("Rule not found: " + ruleId);
+                }
+            }
+            return new RuleMutationResult(ruleId, nextRevision);
+        });
+    }
+
+    @NotNull
+    public MutationResult deleteRule(@NotNull ScopeKey scope, @NotNull String ruleId, int expectedRevision) throws DBException {
+        return withTransaction(db -> {
+            assertActiveUser(db, scope.ownerId());
+            String scopeId = findScopeId(db, scope, true);
+            if (scopeId == null) {
+                throw new ObjectGroupConflictException("Group scope does not exist or revision is stale");
+            }
+            int nextRevision = bumpRevision(db, scopeId, expectedRevision);
+            int deleted = executeUpdate(
+                db,
+                "DELETE FROM {table_prefix}CB_OBJECT_GROUP_RULE WHERE SCOPE_ID = ? AND RULE_ID = ?",
+                scopeId,
+                ruleId
+            );
+            if (deleted != 1) {
+                throw new DBException("Rule not found: " + ruleId);
+            }
+            return new MutationResult(ruleId, nextRevision);
+        });
+    }
+
+    @NotNull
+    public RulePreviewResult previewRules(@NotNull ScopeKey scope, @NotNull List<RoutineEntry> routines) throws DBException {
+        return withTransaction(db -> {
+            assertActiveUser(db, scope.ownerId());
+            String scopeId = findScopeId(db, scope, false);
+            if (scopeId == null) {
+                return new RulePreviewResult(0, List.of(), List.of(), 0, 0, routines.size());
+            }
+            int revision = readRevision(db, scopeId);
+            RulePreview preview = computeRulePreview(db, scopeId, routines);
+            return toPreviewResult(revision, preview);
+        });
+    }
+
+    @NotNull
+    public RuleApplyResult applyRules(
+        @NotNull ScopeKey scope,
+        @NotNull List<RoutineEntry> routines,
+        int expectedRevision
+    ) throws DBException {
+        return withTransaction(db -> {
+            assertActiveUser(db, scope.ownerId());
+            String scopeId = findScopeId(db, scope, true);
+            if (scopeId == null) {
+                throw new ObjectGroupConflictException("Group scope does not exist or revision is stale");
+            }
+            int nextRevision = bumpRevision(db, scopeId, expectedRevision);
+            RulePreview preview = computeRulePreview(db, scopeId, routines);
+
+            Map<NewGroupKey, String> createdGroupIds = new HashMap<>();
+            for (NewGroupKey newGroup : preview.newGroups()) {
+                validateAndNormalizeName(newGroup.name());
+                assertGroupExists(db, scopeId, newGroup.parentId());
+                String newId = UUID.randomUUID().toString();
+                try {
+                    executeUpdate(
+                        db,
+                        """
+                        INSERT INTO {table_prefix}CB_OBJECT_GROUP
+                            (SCOPE_ID, GROUP_ID, PARENT_ID, NAME, DESCRIPTION, SORT_ORDER)
+                        VALUES (?, ?, ?, ?, NULL, 0)
+                        """,
+                        scopeId,
+                        newId,
+                        newGroup.parentId(),
+                        newGroup.name()
+                    );
+                } catch (SQLException e) {
+                    if (isUniqueViolation(e)) {
+                        throw new ObjectGroupConflictException("Concurrent group creation conflict for: " + newGroup.name(), e);
+                    }
+                    throw e;
+                }
+                createdGroupIds.put(newGroup, newId);
+            }
+
+            int assignedCount = 0;
+            for (PlannedAssignment assignment : preview.assignments()) {
+                String targetId = assignment.toGroupId();
+                if (targetId == null) {
+                    targetId = createdGroupIds.get(new NewGroupKey(assignment.parentId(), assignment.toGroupName()));
+                }
+                if (targetId == null) {
+                    continue;
+                }
+                if (assignment.fromGroupId() == null) {
+                    executeUpdate(
+                        db,
+                        """
+                        INSERT INTO {table_prefix}CB_OBJECT_GROUP_MEMBER
+                            (SCOPE_ID, OBJECT_ID, GROUP_ID, ASSIGN_TYPE, RULE_ID)
+                        VALUES (?, ?, ?, ?, ?)
+                        """,
+                        scopeId,
+                        assignment.objectId(),
+                        targetId,
+                        RoutineRulesEngine.ASSIGN_AUTO,
+                        assignment.ruleId()
+                    );
+                } else {
+                    executeUpdate(
+                        db,
+                        """
+                        UPDATE {table_prefix}CB_OBJECT_GROUP_MEMBER
+                        SET GROUP_ID = ?, ASSIGN_TYPE = ?, RULE_ID = ?
+                        WHERE SCOPE_ID = ? AND OBJECT_ID = ?
+                        """,
+                        targetId,
+                        RoutineRulesEngine.ASSIGN_AUTO,
+                        assignment.ruleId(),
+                        scopeId,
+                        assignment.objectId()
+                    );
+                }
+                assignedCount++;
+            }
+
+            return new RuleApplyResult(
+                createdGroupIds.size(),
+                assignedCount,
+                preview.lockedCount(),
+                preview.unmatchedCount(),
+                nextRevision
+            );
+        });
+    }
+
+    @NotNull
+    private RulePreview computeRulePreview(
+        @NotNull Connection db,
+        @NotNull String scopeId,
+        @NotNull List<RoutineEntry> routines
+    ) throws SQLException {
+        List<RuleDef> ruleDefs = readRules(db, scopeId).stream()
+            .map(r -> new RuleDef(
+                r.ruleId(),
+                r.priority(),
+                MatchKind.valueOf(r.matchKind()),
+                r.pattern(),
+                r.segmentIndex(),
+                r.parentId(),
+                r.targetGroupId(),
+                r.enabled()
+            ))
+            .toList();
+
+        List<GroupRef> groups = new ArrayList<>();
+        try (PreparedStatement stmt = db.prepareStatement("""
+            SELECT GROUP_ID, PARENT_ID, NAME
+            FROM {table_prefix}CB_OBJECT_GROUP
+            WHERE SCOPE_ID = ? AND GROUP_ID <> ?
+            ORDER BY SORT_ORDER, NAME, GROUP_ID
+            """)) {
+            stmt.setString(1, scopeId);
+            stmt.setString(2, ROOT_GROUP_ID);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    groups.add(new GroupRef(rs.getString(1), rs.getString(2), rs.getString(3)));
+                }
+            }
+        }
+
+        Map<String, MemberState> members = new HashMap<>();
+        try (PreparedStatement stmt = db.prepareStatement("""
+            SELECT OBJECT_ID, GROUP_ID, ASSIGN_TYPE, RULE_ID
+            FROM {table_prefix}CB_OBJECT_GROUP_MEMBER
+            WHERE SCOPE_ID = ?
+            """)) {
+            stmt.setString(1, scopeId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    members.put(
+                        rs.getString(1),
+                        new MemberState(rs.getString(2), rs.getString(3), rs.getString(4))
+                    );
+                }
+            }
+        }
+
+        return RoutineRulesEngine.preview(ruleDefs, routines, groups, members);
+    }
+
+    @NotNull
+    private static List<RuleRecord> readRules(@NotNull Connection db, @NotNull String scopeId) throws SQLException {
+        List<RuleRecord> rules = new ArrayList<>();
+        try (PreparedStatement stmt = db.prepareStatement("""
+            SELECT RULE_ID, PRIORITY, MATCH_KIND, PATTERN, SEGMENT_INDEX, PARENT_ID, TARGET_GROUP_ID, ENABLED
+            FROM {table_prefix}CB_OBJECT_GROUP_RULE
+            WHERE SCOPE_ID = ?
+            ORDER BY PRIORITY, RULE_ID
+            """)) {
+            stmt.setString(1, scopeId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    int segRaw = rs.getInt(5);
+                    Integer segIndex = rs.wasNull() ? null : segRaw;
+                    rules.add(new RuleRecord(
+                        rs.getString(1),
+                        rs.getInt(2),
+                        rs.getString(3),
+                        rs.getString(4),
+                        segIndex,
+                        rs.getString(6),
+                        rs.getString(7),
+                        "Y".equals(rs.getString(8))
+                    ));
+                }
+            }
+        }
+        return rules;
+    }
+
+    @NotNull
+    private static RulePreviewResult toPreviewResult(int revision, @NotNull RulePreview preview) {
+        return new RulePreviewResult(
+            revision,
+            preview.newGroups().stream().map(g -> new RulePreviewNewGroup(g.parentId(), g.name())).toList(),
+            preview.assignments().stream()
+                .map(a -> new RulePreviewAssignment(
+                    a.objectId(),
+                    a.fromGroupId(),
+                    a.toGroupId(),
+                    a.toGroupName(),
+                    a.parentId(),
+                    a.ruleId(),
+                    a.createsGroup()
+                ))
+                .toList(),
+            preview.lockedCount(),
+            preview.unchangedCount(),
+            preview.unmatchedCount()
+        );
     }
 
     @NotNull

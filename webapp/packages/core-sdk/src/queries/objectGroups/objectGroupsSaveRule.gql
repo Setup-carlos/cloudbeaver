@@ -1,0 +1,34 @@
+mutation objectGroupsSaveRule(
+  $projectId: ID!
+  $connectionId: ID!
+  $catalogName: String!
+  $schemaName: String!
+  $ruleId: ID
+  $priority: Int!
+  $matchKind: String!
+  $pattern: String!
+  $segmentIndex: Int
+  $parentId: ID!
+  $targetGroupId: ID
+  $enabled: Boolean!
+  $expectedRevision: Int!
+) {
+  objectGroupsSaveRule(
+    projectId: $projectId
+    connectionId: $connectionId
+    catalogName: $catalogName
+    schemaName: $schemaName
+    ruleId: $ruleId
+    priority: $priority
+    matchKind: $matchKind
+    pattern: $pattern
+    segmentIndex: $segmentIndex
+    parentId: $parentId
+    targetGroupId: $targetGroupId
+    enabled: $enabled
+    expectedRevision: $expectedRevision
+  ) {
+    ruleId
+    revision
+  }
+}

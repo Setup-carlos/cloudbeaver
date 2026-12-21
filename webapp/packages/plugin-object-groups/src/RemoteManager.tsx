@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react';
 import { useObservableRef } from '@cloudbeaver/core-blocks';
 import { useService } from '@cloudbeaver/core-di';
 import type { DialogComponentProps } from '@cloudbeaver/core-dialogs';
-import type { ObjectGroupDissolvePreview, ObjectGroupRoutine } from '@cloudbeaver/core-sdk';
+import type { ObjectGroupDissolvePreview, ObjectGroupRoutine, ObjectGroupRule, ObjectGroupRulePreview } from '@cloudbeaver/core-sdk';
 
 import { branches, descendants, nameError, type IGroup } from './groups.js';
 import { isObjectGroupConflictError, ObjectGroupsApiService, ROOT_GROUP_ID } from './ObjectGroupsApiService.js';
@@ -27,6 +27,23 @@ const PAGE_SIZE = 10;
 
 function formatError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+function downloadBase64(base64: string, fileName: string, mimeType: string) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+
+  const blob = new Blob([bytes], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.click();
+  URL.revokeObjectURL(url);
 }
 
 function toClientGroups(groups: Array<{ groupId: string; parentId: string; name: string }>): IGroup[] {
@@ -57,6 +74,9 @@ function useRemoteObjectGroups(scope: IObjectGroupScope, api: ObjectGroupsApiSer
       page: 0,
       statusMessage: '',
       dissolvePreview: undefined as ObjectGroupDissolvePreview | undefined,
+      rules: [] as ObjectGroupRule[],
+      rulePreview: undefined as ObjectGroupRulePreview | undefined,
+      exportRecursive: true,
 
       get tree() {
         return branches(this.groups);
@@ -136,6 +156,113 @@ function useRemoteObjectGroups(scope: IObjectGroupScope, api: ObjectGroupsApiSer
 
       clearDissolvePreview() {
         this.dissolvePreview = undefined;
+      },
+
+      clearRulePreview() {
+        this.rulePreview = undefined;
+      },
+
+      setExportRecursive(recursive: boolean) {
+        this.exportRecursive = recursive;
+      },
+
+      async loadRules() {
+        try {
+          const rules = await this.api.listRules(this.scope);
+          this.rules = rules;
+        } catch (error) {
+          this.handleError(error);
+        }
+      },
+
+      async saveRule(params: {
+        priority: number;
+        matchKind: 'PREFIX' | 'SEGMENT';
+        pattern: string;
+        segmentIndex?: number;
+        parentId: string;
+        targetGroupId?: string;
+        enabled: boolean;
+      }) {
+        this.busy = true;
+        this.error = '';
+        this.conflict = false;
+
+        try {
+          await this.api.saveRule(this.scope, { ...params, expectedRevision: this.revision });
+          await Promise.all([this.load(), this.loadRules()]);
+          this.rulePreview = undefined;
+          return true;
+        } catch (error) {
+          this.handleError(error);
+          return false;
+        }
+      },
+
+      async deleteRule(ruleId: string) {
+        this.busy = true;
+        this.error = '';
+        this.conflict = false;
+
+        try {
+          await this.api.deleteRule(this.scope, ruleId, this.revision);
+          await Promise.all([this.load(), this.loadRules()]);
+          this.rulePreview = undefined;
+        } catch (error) {
+          this.handleError(error);
+        }
+      },
+
+      async previewRules() {
+        this.busy = true;
+        this.error = '';
+
+        try {
+          const preview = await this.api.previewRules(this.scope);
+
+          runInAction(() => {
+            this.rulePreview = preview;
+            this.busy = false;
+          });
+        } catch (error) {
+          this.handleError(error);
+        }
+      },
+
+      async applyRules() {
+        this.busy = true;
+        this.error = '';
+        this.conflict = false;
+
+        try {
+          const result = await this.api.applyRules(this.scope, this.revision);
+          await this.load();
+
+          runInAction(() => {
+            this.rulePreview = undefined;
+            this.statusMessage = `${t.applyRules}: ${result.assignedCount} ${t.count} · ${t.newGroups} ${result.createdGroupCount}`;
+          });
+        } catch (error) {
+          this.handleError(error);
+        }
+      },
+
+      async exportGroup(format: 'ZIP' | 'SQL') {
+        this.busy = true;
+        this.error = '';
+
+        try {
+          const result = await this.api.exportRoutines(this.scope, this.selectedGroup, this.exportRecursive, format);
+          const mime = format === 'ZIP' ? 'application/zip' : 'application/sql;charset=utf-8';
+          downloadBase64(result.contentBase64, result.fileName, mime);
+
+          runInAction(() => {
+            this.statusMessage = `${t.exported} ${result.succeededCount} ${t.count}${result.failedCount > 0 ? ` · ${t.failed} ${result.failedCount} ${t.count}` : ''}`;
+            this.busy = false;
+          });
+        } catch (error) {
+          this.handleError(error);
+        }
       },
 
       async load() {
@@ -297,6 +424,9 @@ function useRemoteObjectGroups(scope: IObjectGroupScope, api: ObjectGroupsApiSer
       page: observable.ref,
       statusMessage: observable.ref,
       dissolvePreview: observable.ref,
+      rules: observable.ref,
+      rulePreview: observable.ref,
+      exportRecursive: observable.ref,
       tree: computed,
       groupPaths: computed,
       hits: computed,
@@ -308,7 +438,15 @@ function useRemoteObjectGroups(scope: IObjectGroupScope, api: ObjectGroupsApiSer
       setTargetGroup: action.bound,
       toggleSelect: action.bound,
       clearDissolvePreview: action.bound,
+      clearRulePreview: action.bound,
+      setExportRecursive: action.bound,
       load: action.bound,
+      loadRules: action.bound,
+      saveRule: action.bound,
+      deleteRule: action.bound,
+      previewRules: action.bound,
+      applyRules: action.bound,
+      exportGroup: action.bound,
       handleError: action.bound,
       saveGroup: action.bound,
       moveSelected: action.bound,
@@ -329,6 +467,14 @@ export const RemoteManager = observer(function RemoteManager({ payload, resolveD
   const objectGroupsApiService = useService(ObjectGroupsApiService);
   const vm = useRemoteObjectGroups(payload.scope, objectGroupsApiService);
   const [draft, setDraft] = useState<{ mode: 'create' | 'rename'; groupId?: string; parentId: string; name: string } | undefined>();
+  const [showRules, setShowRules] = useState(false);
+  const [ruleDraft, setRuleDraft] = useState<{
+    matchKind: 'PREFIX' | 'SEGMENT';
+    pattern: string;
+    segmentIndex: string;
+    priority: string;
+    targetGroupId: string;
+  }>({ matchKind: 'PREFIX', pattern: '', segmentIndex: '2', priority: '10', targetGroupId: '' });
   const activeGroup = vm.groups.find(group => group.id === vm.selectedGroup);
   const draftValidation = draft
     ? nameError(vm.groups, {
@@ -346,6 +492,19 @@ export const RemoteManager = observer(function RemoteManager({ payload, resolveD
         <h2>
           {titlePrefix} / {t.title}
         </h2>
+        <button
+          disabled={vm.busy || vm.loading}
+          onClick={() => {
+            const next = !showRules;
+            setShowRules(next);
+
+            if (next) {
+              void vm.loadRules();
+            }
+          }}
+        >
+          {t.rules}
+        </button>
         <button disabled={vm.busy || vm.loading} onClick={() => void vm.load()}>
           {t.reload}
         </button>
@@ -504,6 +663,15 @@ export const RemoteManager = observer(function RemoteManager({ payload, resolveD
               <button className={s['primary']} disabled={vm.busy || !vm.selectedIds.size} onClick={() => void vm.moveSelected()}>
                 {t.confirm}
               </button>
+              <label>
+                <input type="checkbox" checked={vm.exportRecursive} onChange={e => vm.setExportRecursive(e.target.checked)} /> {t.recursive}
+              </label>
+              <button disabled={vm.busy} onClick={() => void vm.exportGroup('ZIP')}>
+                {t.exportZip}
+              </button>
+              <button disabled={vm.busy} onClick={() => void vm.exportGroup('SQL')}>
+                {t.exportSql}
+              </button>
               <output>{vm.statusMessage}</output>
             </footer>
           </div>
@@ -553,6 +721,103 @@ export const RemoteManager = observer(function RemoteManager({ payload, resolveD
           </button>
           <button onClick={() => vm.clearDissolvePreview()}>{t.cancel}</button>
         </div>
+      )}
+
+      {showRules && (
+        <section aria-label={t.rules}>
+          <div className={s['bar']}>
+            <select
+              aria-label={t.rules}
+              value={ruleDraft.matchKind}
+              onChange={e => setRuleDraft({ ...ruleDraft, matchKind: e.target.value as 'PREFIX' | 'SEGMENT' })}
+            >
+              <option value="PREFIX">{t.matchPrefix}</option>
+              <option value="SEGMENT">{t.matchSegment}</option>
+            </select>
+            <input placeholder={t.pattern} value={ruleDraft.pattern} onChange={e => setRuleDraft({ ...ruleDraft, pattern: e.target.value })} />
+            {ruleDraft.matchKind === 'SEGMENT' ? (
+              <input
+                type="number"
+                min={1}
+                style={{ width: '64px' }}
+                aria-label={t.segmentIndex}
+                value={ruleDraft.segmentIndex}
+                onChange={e => setRuleDraft({ ...ruleDraft, segmentIndex: e.target.value })}
+              />
+            ) : (
+              <select
+                aria-label={t.target}
+                value={ruleDraft.targetGroupId}
+                onChange={e => setRuleDraft({ ...ruleDraft, targetGroupId: e.target.value })}
+              >
+                <option value="">{t.target}</option>
+                {vm.tree.map(group => (
+                  <option key={group.id} value={group.id}>
+                    {group.path}
+                  </option>
+                ))}
+              </select>
+            )}
+            <input
+              type="number"
+              style={{ width: '64px' }}
+              aria-label={t.priority}
+              value={ruleDraft.priority}
+              onChange={e => setRuleDraft({ ...ruleDraft, priority: e.target.value })}
+            />
+            <button
+              disabled={vm.busy || !ruleDraft.pattern || (ruleDraft.matchKind === 'PREFIX' && !ruleDraft.targetGroupId)}
+              onClick={() => {
+                void vm
+                  .saveRule({
+                    priority: Number(ruleDraft.priority) || 100,
+                    matchKind: ruleDraft.matchKind,
+                    pattern: ruleDraft.pattern,
+                    segmentIndex: ruleDraft.matchKind === 'SEGMENT' ? Math.max(1, Number(ruleDraft.segmentIndex) || 1) : undefined,
+                    parentId: activeGroup?.id ?? ROOT_GROUP_ID,
+                    targetGroupId: ruleDraft.matchKind === 'PREFIX' ? ruleDraft.targetGroupId : undefined,
+                    enabled: true,
+                  })
+                  .then(ok => {
+                    if (ok) {
+                      setRuleDraft({ ...ruleDraft, pattern: '' });
+                    }
+                  });
+              }}
+            >
+              {t.addRule}
+            </button>
+            <button disabled={vm.busy} onClick={() => void vm.previewRules()}>
+              {t.previewRules}
+            </button>
+          </div>
+
+          {vm.rules.map(rule => (
+            <div key={rule.ruleId} className={s['bar']}>
+              <span>
+                #{rule.priority} [{rule.matchKind}] <code>{rule.pattern}</code>
+                {rule.matchKind === 'SEGMENT' ? ` #${rule.segmentIndex}` : ` → ${vm.groupPaths.get(rule.targetGroupId ?? '') ?? ''}`}
+                {!rule.enabled ? ' (disabled)' : ''}
+              </span>
+              <button disabled={vm.busy} onClick={() => void vm.deleteRule(rule.ruleId)}>
+                {t.deleteRule}
+              </button>
+            </div>
+          ))}
+
+          {vm.rulePreview && (
+            <div role="dialog" aria-label={t.previewRules} className={s['bar']}>
+              <span>
+                {t.newGroups} {vm.rulePreview.newGroups.length} · {t.change} {vm.rulePreview.assignments.length} · {t.locked}{' '}
+                {vm.rulePreview.lockedCount} · {t.unmatched} {vm.rulePreview.unmatchedCount}
+              </span>
+              <button className={s['primary']} disabled={vm.busy} onClick={() => void vm.applyRules()}>
+                {t.applyRules}
+              </button>
+              <button onClick={() => vm.clearRulePreview()}>{t.cancel}</button>
+            </div>
+          )}
+        </section>
       )}
     </article>
   );

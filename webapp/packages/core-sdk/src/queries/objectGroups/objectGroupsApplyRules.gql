@@ -1,0 +1,15 @@
+mutation objectGroupsApplyRules($projectId: ID!, $connectionId: ID!, $catalogName: String!, $schemaName: String!, $expectedRevision: Int!) {
+  objectGroupsApplyRules(
+    projectId: $projectId
+    connectionId: $connectionId
+    catalogName: $catalogName
+    schemaName: $schemaName
+    expectedRevision: $expectedRevision
+  ) {
+    createdGroupCount
+    assignedCount
+    lockedCount
+    unmatchedCount
+    revision
+  }
+}
