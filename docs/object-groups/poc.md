@@ -27,3 +27,22 @@ java -cp server/drivers/h2_v2/lib/h2-legacy-2.jar docs/object-groups/RoutineGrou
 [菜单实现](../../webapp/packages/plugin-navigation-tree-filters/src/NavigationTreeFiltersBootstrap.ts)通过 MenuService 注册动作并打开对话框。[公共导出](../../webapp/packages/core-navigation-tree/src/index.ts)包含 getNodesFromContext。[对象节点提供者](../../webapp/packages/core-navigation-tree/src/NodesManager/extensions/IObjectNavNodeProvider.ts)返回活动节点上下文，现有证据不足以确认可向任意 Schema 注入子节点。建议先试右键打开独立管理器，保留原树。尚未运行浏览器验证。
 
 正式实现应以服务端身份、项目及实时元数据权限解析成员，走现有管理库事务和迁移机制。实验仅用分组名代替目标组，未验证树结构、跨组约束、同签名重建、导出和编译。下一步在真实 DWS 和 PostgreSQL 分别核对重载、类型所属 Schema、INOUT 参数与完整定义，再决定对象键格式。ADR-0003 仍为提案。
+
+## PoC-02　真实元数据兼容性观察
+
+来源：2026-12-21 用户在本地运行的 CloudBeaver 中执行只读 SQL 并提供查询结果截图。记录仅保留脱敏结论；未直接连接测试数据库或访问服务端日志。
+
+| 验证项 | 观察结果 | 边界 |
+|---|---|---|
+| 数据库内核 | openGauss 6.0.3，ARM64；通过 GaussDB 驱动访问 | 不代表 DWS 原生集群 |
+| 例程发现 | 在一个授权测试 Schema 中发现 11 个函数，分类查询未返回存储过程 | 一个 Schema，未覆盖全库 |
+| 元数据字段 | OID、名称、种类、输入类型向量、包标识、身份参数均返回 | 未验证真实重载、包内例程和完整定义 |
+| 参数模式 | 首次读取原生数组时出现 DBCException，底层 SQLSTATE 57P01；重连后 CAST AS text 的查询成功返回 11 条 | 连接为何被终止尚无服务端证据，不能认定为 JDBC 缺陷 |
+| 前缀规则模拟 | 两条规则分别命中 5、5 个函数，1 个未命中，总数守恒 | 使用只读 CASE 查询模拟，未执行实际分组写入 |
+| 候选标识重复检查 | 非包例程按名称、种类、输入类型向量聚合，重复查询返回 0 行 | 仅当前 Schema 和当前数据样本；向量中的 OID 不作为跨环境稳定类型标识 |
+
+### 结论与下一步
+
+openGauss 单 Schema 的普通函数元数据读取及前缀规则模拟成功。PoC-01 的隔离 H2 写入测试与本轮只读查询是独立实验，不代表产品已完成端到端分组功能。
+
+后续优先验证右键菜单和独立分组管理器；候选对象类型应解析成带 Schema 的规范类型标识，并在授权的独立测试库补充真实重载、INOUT、存储过程、包和对象重建场景。原生 PostgreSQL 与华为 DWS 的兼容性、实际鉴权、存储迁移和产品构建仍待验收。ADR-0003 保持提案状态。
