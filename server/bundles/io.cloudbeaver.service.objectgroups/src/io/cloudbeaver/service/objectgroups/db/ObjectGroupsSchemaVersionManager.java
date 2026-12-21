@@ -30,6 +30,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * Isolated schema version manager for REQ-004 routine groups.
@@ -43,14 +46,11 @@ public class ObjectGroupsSchemaVersionManager implements SQLSchemaVersionManager
     private static final String UPDATE_SCRIPT_PREFIX = "db/cb_objgrp_update_";
 
     private static final Log log = Log.getLog(ObjectGroupsSchemaVersionManager.class);
-    private static volatile boolean migrated;
+    private static final Set<CBDatabase> migratedDatabases = Collections.newSetFromMap(new WeakHashMap<>());
 
     public static void ensureMigrated(@NotNull DBRProgressMonitor monitor, @NotNull CBDatabase database) throws DBException {
-        if (migrated) {
-            return;
-        }
         synchronized (ObjectGroupsSchemaVersionManager.class) {
-            if (migrated) {
+            if (migratedDatabases.contains(database)) {
                 return;
             }
             try (Connection connection = database.openConnection()) {
@@ -70,7 +70,7 @@ public class ObjectGroupsSchemaVersionManager implements SQLSchemaVersionManager
                     null
                 );
                 schemaManager.updateSchema(monitor);
-                migrated = true;
+                migratedDatabases.add(database);
                 log.debug("Object groups schema verified at version " + CURRENT_VERSION);
             } catch (SQLException e) {
                 throw new DBException("Error migrating object groups schema", e);

@@ -33,6 +33,8 @@ import io.cloudbeaver.service.ai.AIProfileCopyTest;
 import io.cloudbeaver.service.ai.WebAIConfigurationProfileTest;
 import io.cloudbeaver.service.ai.WebAIProfileUtilsTest;
 import io.cloudbeaver.service.ai.WebServiceAIModelListTest;
+import io.cloudbeaver.service.objectgroups.ObjectGroupsStoreTest;
+import io.cloudbeaver.service.objectgroups.RoutineKeyResolverTest;
 import io.cloudbeaver.test.platform.admin.AdminAuthProviderConfigurationTest;
 import io.cloudbeaver.test.platform.admin.AdminCreateUserTest;
 import io.cloudbeaver.test.platform.admin.AdminImportUsersTest;
@@ -90,6 +92,8 @@ import org.junit.platform.suite.api.Suite;
         WebAIConfigurationProfileTest.class,
         WebAIProfileUtilsTest.class,
         WebServiceAIModelListTest.class,
+        RoutineKeyResolverTest.class,
+        ObjectGroupsStoreTest.class,
         AdminAuthProviderConfigurationTest.class,
         AdminCreateUserTest.class,
         AdminImportUsersTest.class,

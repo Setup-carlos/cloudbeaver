@@ -165,3 +165,27 @@ pnpm --filter @cloudbeaver/plugin-object-groups validate-dependencies
 - SQL 脚本只验证独立 H2 的新增表和重复执行，未注册到 CBDatabase 的版本迁移链，也未覆盖部分 DDL 失败恢复、管理库其他方言或生产数据规模。
 - 实验直接调用内存中的 GraphQL 引擎，错误只用于断言，不对外发布。未接 CE OSGi、HTTP、真实登录、项目权限或浏览器 SDK。正式接口还需处理错误脱敏、确认令牌、对象重建与名称规则一致性。
 - 实验文件只用于该次验证。关闭浏览器管理器保留内存状态，刷新页面仍会重置。
+
+## CE OSGi 集成与联调验证（2026-12-21）
+
+在独立临时工作区（新端口 `18978`，未接入现有运行实例）启动 `server/product/web-server/target/products/io.cloudbeaver.product` 并挂载 `webapp/packages/product-default/lib`，验证 V1.0 骨架提交 `12bf55849`、`5995fa16a`、`0d2b91466`：
+
+| 验证项 | 实测结果 | 边界 |
+|---|---|---|
+| OSGi 与 GraphQL 契约 | `WebServiceBindingObjectGroups` 正常加载；生产模式禁用 introspection；6 个 `objectGroups*` 操作均被识别，配置模式及禁用匿名后均被拒绝 | 未连接真实 PG / GaussDB / DWS |
+| 真实 `WebSession` 鉴权 | `configureServer` 后通过 MD5 大写摘要完成 `e2e_admin` 与 `e2e_user2` 登录；缺失/未授权连接均被干净拒绝 | 仅覆盖本地 `local` 鉴权 |
+| 真实 `CBDatabase` 迁移 | 通过关闭状态的 PG 连接触发 `ObjectGroupsSchemaVersionManager.ensureMigrated`，建出 3 张表并在 `CB_SCHEMA_INFO` 写入 `CB_OBJGRP = 1`，`CB_CE` 保持 `34` 未改 | 未测存量旧版 `CB_OBJGRP` 升级（当前版本为 1） |
+| 前端产物与包级检查 | 托管的 `assets/core-jSHWZcT-.js` 含 `objectGroupsList`；`plugin-object-groups`：`tsc -b`、Vitest 12/12、`oxlint`（0 error / 23 `statement-spacing` warnings）、`oxfmt --check` 通过 | `validate-dependencies` 仍因 `vite.demo.ts` 提示 `vite` 与 `@wroud/vite-plugin-asset-resolver` 为额外 devDep |
+| 后端单测（`javac` + `java`） | 修复后编译 `io.cloudbeaver.service.objectgroups`、`RoutineKeyResolverTest`（4 项）与 `ObjectGroupsStoreTest`（5 项），针对产品插件 JAR 与 H2 2.1.214 全部 **9/9 通过** | 未经完整 Tycho `tycho-surefire-plugin` 运行（离线遇 `io.cloudbeaver.slf4j` 与 `surefire:3.5.0` 阻塞，联网构建超时已取消） |
+
+### 本轮发现并修复的缺陷
+
+1. **`cb_objgrp_create.sql` 缺少 `ON DELETE CASCADE`**：初版删除 `CB_GROUP_SCOPE`（或管理员删除 `CB_USER`）时，H2 2.1.214 触发 `23503` 外键冲突。已为 `CB_OBJECT_GROUP(SCOPE_ID, PARENT_ID)` 和 `CB_OBJECT_GROUP_MEMBER(SCOPE_ID, GROUP_ID)` 补齐 `ON DELETE CASCADE`，并实测 `DELETE FROM CB_USER` 级联清空嵌套子组与成员。
+2. **`WebServiceObjectGroups.listRoutines` 缺少 `requireOwnerId`**：补齐与其余 5 个接口一致的认证校验，避免匿名访问开启时仅放行例程清单。
+3. **`ObjectGroupsSchemaVersionManager` 使用 JVM 全局 `migrated` 布尔值**：改用 `Collections.newSetFromMap(new WeakHashMap<>())` 按 `CBDatabase` 实例追踪迁移状态。
+
+### 仍待后续处理项
+
+- 连接真实 PostgreSQL / GaussDB / DWS 实例完成浏览器内右键打开、例程列表与增删改查回归。
+- CI / 联网环境执行完整 Tycho 打包（重建包含上述修复的 `io.cloudbeaver.service.objectgroups` JAR 与 CE 产品包）及 `CEServerTestSuite`。
+- 待评审/优化：`ObjectGroupsStore.dissolve` 当前会阻止解散包含已删除/改签名（不可见）成员的分组；`RemoteManager.tsx` 每次刷新将 `loading = true` 会卸载表格；`zh.ts` 尚未迁移到 `LocaleService`；`resolveScope.ts` 尚未按目标驱动过滤菜单显示。

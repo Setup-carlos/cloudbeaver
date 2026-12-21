@@ -73,6 +73,7 @@ public class WebServiceObjectGroups implements DBWServiceObjectGroups {
         @NotNull String catalogName,
         @NotNull String schemaName
     ) throws DBWebException {
+        requireOwnerId(webSession);
         WebConnectionInfo connectionInfo = resolveConnection(webSession, projectId, connectionId);
         return RoutineKeyResolver.listRoutines(webSession.getProgressMonitor(), connectionInfo, catalogName, schemaName);
     }

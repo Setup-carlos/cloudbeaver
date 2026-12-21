@@ -1,6 +1,6 @@
 # REQ-004 · 函数与存储过程业务分组技术设计
 
-2026-12-21 · ADR-0003 已采纳，待 PoC-02 真实库验证后实施 · [需求规格与验收](requirements.md) · [ADR-0003](../decisions/0003-object-groups.md) · [当前系统架构](../architecture.md)
+2026-12-21 · V1.0 骨架已提交（`12bf55849`、`5995fa16a`、`0d2b91466`），待真实库端到端回归 · [需求规格与验收](requirements.md) · [ADR-0003](../decisions/0003-object-groups.md) · [当前系统架构](../architecture.md)
 
 ## 1. 建议方案
 
@@ -65,7 +65,7 @@ GaussDB 的上游模型分别提供函数和过程目录，PostgreSQL 在导航�
 | `CB_OBJECT_GROUP_MEMBER` | scope_id、object_key、object_type、object_name、identity_args、group_id、assign_type、rule_id | 以作用域根组 ID 和对象键唯一定位。手动移动标记 MANUAL，自动分配标记 AUTO；手动排除以 EXCLUDED 和空 group_id 表示，EXCLUDED 记录的对象仍在「未分组」集合中可见，仅禁止规则重新匹配，从未分配的对象不写记录 |
 | `CB_OBJECT_GROUP_RULE` | rule_id、scope_id、priority、match_kind、pattern、target_group_id、enabled | 目标必须同域。指定组规则引用稳定 ID，组改名不影响规则。取段生成新组时在预览中确定父组和名称 |
 
-`scope_id` 指向该范围的隐藏根组。未分组是可见对象集合减去有效分配的集合，无需给每个未分类对象预建记录。隐藏根组和“未分组”均禁止重命名、移动和解散。未启用规则时可推迟创建规则表。具体字段长度、根组唯一性及约束语法须随管理库迁移方案验证。
+`scope_id` 指向该范围的隐藏根组。未分组是可见对象集合减去有效分配的集合，无需给每个未分类对象预建记录。隐藏根组和“未分组”均禁止重命名、移动和解散。未启用规则时可推迟创建规则表。具体实现表 `CB_GROUP_SCOPE` / `CB_OBJECT_GROUP` / `CB_OBJECT_GROUP_MEMBER` 中，自引用父子外键与成员外键均须声明 `ON DELETE CASCADE`，确保删除 `CB_USER` 或作用域时不会触发 `23503` 外键冲突（已于 2026-12-21 在 H2 2.1.214 实测通过）。
 
 ### 写入和冲突
 

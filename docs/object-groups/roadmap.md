@@ -4,7 +4,7 @@
 
 ## 当前进度
 
-当前处于可行性验证阶段，正式产品尚未实施。PoC-01 已完成隔离实验；PoC-02 已完成 **openGauss 6.0.3 与原生 PostgreSQL 17.12** 单 Schema 样本对比（真实华为 DWS、重载、过程、包及自定义类型待测）。PoC-03 隔离原型已通过交互测试，CE 菜单与对话框服务已在隔离页面运行，动态层级交互已复验。PoC-04 已通过隔离后端验证，真实会话和完整产品集成待验证。[ADR-0003](../decisions/0003-object-groups.md) 已采纳。
+当前已完成 V1.0 核心骨架并注册到默认 CE 产品组合（提交 `12bf55849`、`5995fa16a`、`0d2b91466`）。PoC-01 已完成隔离实验；PoC-02 已完成 **openGauss 6.0.3 与原生 PostgreSQL 17.12** 单 Schema 样本对比（真实华为 DWS、重载、过程、包及自定义类型待测）。PoC-03 隔离原型已通过交互测试；独立 CE OSGi 服务已完成真实 `WebSession` 鉴权、GraphQL 契约挂载与 `CB_OBJGRP = 1` 迁移实测（`CB_CE = 34` 未被改动），尚待连接真实 PostgreSQL / GaussDB / DWS 数据库做完整端到端例程读取与写入回归。[ADR-0003](../decisions/0003-object-groups.md) 已采纳。
 
 | 阶段 | 状态 | 交付目标 | 验收条件 |
 |---|---|---|---|
@@ -44,13 +44,15 @@
 
 本地实验分支 `poc/req-004-routine-groups`（路线同步自 `cf597eb78`）。见[原型源码](../../webapp/packages/plugin-object-groups/src/ObjectGroupsBootstrap.ts)及[验收记录](poc.md#poc-03)。原型尚未加入默认 CE 产品组合。复用入口见[技术设计](design.md)。本阶段不修改业务数据库、不接入正在运行实例的管理库。
 
-## 当前任务 · PoC-04
+## 当前任务 · PoC-04 与 V1.0 产品联调
 
 - [x] [独立 H2 与进程内 GraphQL](poc.md#poc-04) 完成新库建表、含合成用户的存量库增量脚本、跨 JVM 恢复、重跑和备份回退验证。
 - [x] 在合成会话下验证两名用户隔离、撤权、失败回滚、层级提升和同版本并发。连续三轮通过。
-- [ ] 在独立 CE 测试环境接入真实会话与权限，核对管理库迁移链和产品回退。不得连接正在使用的工作区开展迁移实验。
-- [x] 已提交隔离实验 [`5ce4c1336`](https://github.com/Setup-carlos/cloudbeaver/commit/5ce4c13367d1c90e66c9146efbe845e958ac40d2)。
-- [ ] 接通产品 GraphQL 与前端 SDK，验证登录恢复、跨作用域隔离、冲突提示和端到端回归。
+- [x] 在独立 CE 测试工作区（端口 `18978`，未连接在用工作区）接入 `io.cloudbeaver.service.objectgroups`：6 个 GraphQL 操作已注册、未登录与匿名关闭均被拒绝、`e2e_admin` 与 `e2e_user2` 真实 `WebSession` 登录通过、实时触发 `CB_OBJGRP = 1` 建表且 `CB_CE = 34` 未受影响、前端产物 `assets/core-jSHWZcT-.js` 含 `objectGroupsList`。
+- [x] 已修复审查与联调发现的 3 处缺陷：`cb_objgrp_create.sql` 补齐 `ON DELETE CASCADE`（避免删 `CB_USER`/作用域触发 `23503`）、`WebServiceObjectGroups.listRoutines` 补齐 `requireOwnerId` 校验、`ObjectGroupsSchemaVersionManager` 改用 `WeakHashMap` 按 `CBDatabase` 实例跟踪迁移状态；新增 `RoutineKeyResolverTest` 与 `ObjectGroupsStoreTest`（9/9 通过）。
+- [x] 已提交隔离实验 [`5ce4c1336`](https://github.com/Setup-carlos/cloudbeaver/commit/5ce4c13367d1c90e66c9146efbe845e958ac40d2) 与 V1.0 骨架提交 `12bf55849`、`5995fa16a`、`0d2b91466`。
+- [ ] 连接真实 PostgreSQL / GaussDB / DWS 实例验证浏览器内右键打开、例程清单读取、跨作用域隔离、冲突提示与完整回归。
+- [ ] 在可联网或完整 p2 缓存的 CI 环境执行全量 Tycho 打包与 `CEServerTestSuite`（本机离线遇到 `io.cloudbeaver.slf4j` 与 `surefire:3.5.0` 阻塞）。
 
 ## 正式实施前的待决事项和风险
 
