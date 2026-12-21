@@ -78,4 +78,9 @@ export const labels = {
   recursive: '含子组',
   exported: '已导出',
   failed: '失败',
+  validate: '静态检查',
+  passed: '通过',
+  warning: '警告',
+  skipped: '跳过',
+  unverifiable: '无法验证',
 };

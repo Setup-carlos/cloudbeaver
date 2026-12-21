@@ -19,6 +19,7 @@ import {
   type ObjectGroupRuleApplyResult,
   type ObjectGroupRuleMutationResult,
   type ObjectGroupRulePreview,
+  type ObjectGroupValidationReport,
 } from '@cloudbeaver/core-sdk';
 
 import type { IObjectGroupScope } from './resolveScope.js';
@@ -164,5 +165,15 @@ export class ObjectGroupsApiService {
     });
 
     return response.objectGroupsExport;
+  }
+
+  async validateRoutines(scope: IObjectGroupScope, groupId: string, recursive: boolean): Promise<ObjectGroupValidationReport> {
+    const response = await this.graphQLService.sdk.objectGroupsValidate({
+      ...scope,
+      groupId,
+      recursive,
+    });
+
+    return response.objectGroupsValidate;
   }
 }

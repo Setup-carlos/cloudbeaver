@@ -80,6 +80,15 @@ public class WebServiceBindingObjectGroups extends WebServiceBindingBase<DBWServ
                 getArgumentVal(env, "groupId"),
                 getArgument(env, "recursive"),
                 getArgumentVal(env, "format")
+            ))
+            .dataFetcher("objectGroupsValidate", env -> getService(env).validateRoutines(
+                getWebSession(env),
+                getArgumentVal(env, "projectId"),
+                getArgumentVal(env, "connectionId"),
+                getArgumentVal(env, "catalogName"),
+                getArgumentVal(env, "schemaName"),
+                getArgumentVal(env, "groupId"),
+                getArgument(env, "recursive")
             ));
 
         model.getMutationType()

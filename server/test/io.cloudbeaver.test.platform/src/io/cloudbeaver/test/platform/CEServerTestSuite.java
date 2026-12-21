@@ -37,6 +37,7 @@ import io.cloudbeaver.service.objectgroups.ObjectGroupsStoreTest;
 import io.cloudbeaver.service.objectgroups.RoutineExportBuilderTest;
 import io.cloudbeaver.service.objectgroups.RoutineKeyResolverTest;
 import io.cloudbeaver.service.objectgroups.RoutineRulesEngineTest;
+import io.cloudbeaver.service.objectgroups.RoutineStaticValidatorTest;
 import io.cloudbeaver.test.platform.admin.AdminAuthProviderConfigurationTest;
 import io.cloudbeaver.test.platform.admin.AdminCreateUserTest;
 import io.cloudbeaver.test.platform.admin.AdminImportUsersTest;
@@ -98,6 +99,7 @@ import org.junit.platform.suite.api.Suite;
         ObjectGroupsStoreTest.class,
         RoutineRulesEngineTest.class,
         RoutineExportBuilderTest.class,
+        RoutineStaticValidatorTest.class,
         AdminAuthProviderConfigurationTest.class,
         AdminCreateUserTest.class,
         AdminImportUsersTest.class,

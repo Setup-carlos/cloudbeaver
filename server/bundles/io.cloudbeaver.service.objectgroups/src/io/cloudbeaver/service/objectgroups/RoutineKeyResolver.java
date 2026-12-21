@@ -64,6 +64,7 @@ public final class RoutineKeyResolver {
 
     public record RoutineDefinitionResult(
         @NotNull String objectId,
+        @NotNull String language,
         @Nullable String definition,
         @Nullable String error
     ) {}
@@ -73,6 +74,7 @@ public final class RoutineKeyResolver {
         @NotNull String prokind,
         @NotNull String packageName,
         @NotNull String name,
+        @NotNull String language,
         @NotNull List<Long> inputTypeOids,
         @Nullable String description
     ) {}
@@ -217,7 +219,7 @@ public final class RoutineKeyResolver {
                 allTypeOids.addAll(row.inputTypeOids());
             }
             Map<Long, String> resolvedTypes = resolveTypeNames(session, allTypeOids);
-            Map<String, Long> oidByKey = new HashMap<>(rawRows.size());
+            Map<String, RawRoutineRow> rowByKey = new HashMap<>(rawRows.size());
             for (RawRoutineRow row : rawRows) {
                 List<String> argTypes = new ArrayList<>(row.inputTypeOids().size());
                 boolean complete = true;
@@ -230,29 +232,29 @@ public final class RoutineKeyResolver {
                     argTypes.add(qName);
                 }
                 if (complete) {
-                    oidByKey.put(buildObjectKey(row.packageName(), row.prokind(), row.name(), argTypes), row.oid());
+                    rowByKey.put(buildObjectKey(row.packageName(), row.prokind(), row.name(), argTypes), row);
                 }
             }
 
             Map<String, RoutineDefinitionResult> results = new HashMap<>(targetObjectIds.size());
             for (String objectId : targetObjectIds) {
-                Long oid = oidByKey.get(objectId);
-                if (oid == null) {
-                    results.put(objectId, new RoutineDefinitionResult(objectId, null, "Routine not found or not accessible"));
+                RawRoutineRow row = rowByKey.get(objectId);
+                if (row == null) {
+                    results.put(objectId, new RoutineDefinitionResult(objectId, "unknown", null, "Routine not found or not accessible"));
                     continue;
                 }
                 try (JDBCPreparedStatement stmt = session.prepareStatement("SELECT pg_catalog.pg_get_functiondef(?)::text")) {
-                    stmt.setLong(1, oid);
+                    stmt.setLong(1, row.oid());
                     try (JDBCResultSet rs = stmt.executeQuery()) {
                         if (!rs.next() || rs.getString(1) == null) {
-                            results.put(objectId, new RoutineDefinitionResult(objectId, null, "Empty definition returned"));
+                            results.put(objectId, new RoutineDefinitionResult(objectId, row.language(), null, "Empty definition returned"));
                         } else {
                             String normalized = RoutineExportBuilder.normalizeFunctionDef(rs.getString(1), isGauss);
-                            results.put(objectId, new RoutineDefinitionResult(objectId, normalized, null));
+                            results.put(objectId, new RoutineDefinitionResult(objectId, row.language(), normalized, null));
                         }
                     }
                 } catch (SQLException e) {
-                    results.put(objectId, new RoutineDefinitionResult(objectId, null, "SQLSTATE " + e.getSQLState()));
+                    results.put(objectId, new RoutineDefinitionResult(objectId, row.language(), null, "SQLSTATE " + e.getSQLState()));
                 }
             }
             return results;
@@ -293,9 +295,11 @@ public final class RoutineKeyResolver {
                   p.prokind::text AS prokind,
                   p.proname AS routine_name,
                   p.proargtypes::text AS input_type_oids,
-                  d.description AS routine_comment
+                  d.description AS routine_comment,
+                  COALESCE(l.lanname, 'unknown') AS lang_name
               FROM pg_catalog.pg_proc p
               JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+              LEFT JOIN pg_catalog.pg_language l ON l.oid = p.prolang
               LEFT JOIN pg_catalog.gs_package pk ON pk.oid = p.propackageid
               LEFT JOIN pg_catalog.pg_description d ON d.objoid = p.oid AND d.objsubid = 0
               WHERE n.nspname = ?
@@ -309,9 +313,11 @@ public final class RoutineKeyResolver {
                   p.prokind::text AS prokind,
                   p.proname AS routine_name,
                   p.proargtypes::text AS input_type_oids,
-                  d.description AS routine_comment
+                  d.description AS routine_comment,
+                  COALESCE(l.lanname, 'unknown') AS lang_name
               FROM pg_catalog.pg_proc p
               JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+              LEFT JOIN pg_catalog.pg_language l ON l.oid = p.prolang
               LEFT JOIN pg_catalog.pg_description d ON d.objoid = p.oid AND d.objsubid = 0
               WHERE n.nspname = ?
                 AND p.prokind IN ('f', 'p')
@@ -329,11 +335,13 @@ public final class RoutineKeyResolver {
                     String routineName = rs.getString(4);
                     String oidVector = rs.getString(5);
                     String description = rs.getString(6);
+                    String language = rs.getString(7);
                     rows.add(new RawRoutineRow(
                         oid,
                         prokind == null ? "f" : prokind,
                         packageName == null ? "" : packageName,
                         routineName,
+                        language == null ? "unknown" : language,
                         parseOidVector(oidVector),
                         description
                     ));

@@ -23,6 +23,8 @@ import io.cloudbeaver.model.session.WebSession;
 import io.cloudbeaver.service.DBWService;
 import io.cloudbeaver.service.objectgroups.RoutineExportBuilder.ManifestEntry;
 import io.cloudbeaver.service.objectgroups.RoutineKeyResolver.RoutineInfo;
+import io.cloudbeaver.service.objectgroups.RoutineStaticValidator.ValidationResult;
+import io.cloudbeaver.service.objectgroups.RoutineStaticValidator.ValidationSummary;
 import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore.DissolvePreview;
 import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore.GroupCatalog;
 import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore.MoveResult;
@@ -48,6 +50,12 @@ public interface DBWServiceObjectGroups extends DBWService {
         int succeededCount,
         int failedCount,
         @NotNull List<ManifestEntry> manifest
+    ) {}
+
+    record ValidationReport(
+        @NotNull String checkLevel,
+        @NotNull ValidationSummary summary,
+        @NotNull List<ValidationResult> results
     ) {}
 
     @NotNull
@@ -196,5 +204,17 @@ public interface DBWServiceObjectGroups extends DBWService {
         @NotNull String groupId,
         @Nullable Boolean recursive,
         @NotNull String format
+    ) throws DBWebException;
+
+    @NotNull
+    @WebAction(authRequired = true, requirePermissions = DBWConstants.PERMISSION_READ_CONNECTION_METADATA)
+    ValidationReport validateRoutines(
+        @NotNull WebSession webSession,
+        @NotNull String projectId,
+        @NotNull String connectionId,
+        @NotNull String catalogName,
+        @NotNull String schemaName,
+        @NotNull String groupId,
+        @Nullable Boolean recursive
     ) throws DBWebException;
 }

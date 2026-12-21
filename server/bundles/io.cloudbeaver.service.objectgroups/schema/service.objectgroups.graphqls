@@ -115,6 +115,30 @@ type ObjectGroupExportResult @since(version: "26.3.2") {
     manifest: [ObjectGroupExportManifestEntry!]!
 }
 
+type ObjectGroupValidationItem @since(version: "26.3.2") {
+    objectId: ID!
+    status: String!
+    checkLevel: String!
+    language: String!
+    line: Int
+    column: Int
+    message: String!
+}
+
+type ObjectGroupValidationSummary @since(version: "26.3.2") {
+    passedCount: Int!
+    failedCount: Int!
+    warningCount: Int!
+    skippedCount: Int!
+    unverifiableCount: Int!
+}
+
+type ObjectGroupValidationReport @since(version: "26.3.2") {
+    checkLevel: String!
+    summary: ObjectGroupValidationSummary!
+    results: [ObjectGroupValidationItem!]!
+}
+
 extend type Query {
     "Lists routine groups and visible memberships for the current user's scope."
     objectGroupsList(
@@ -167,6 +191,16 @@ extend type Query {
         recursive: Boolean
         format: String!
     ): ObjectGroupExportResult! @since(version: "26.3.2")
+
+    "Runs static lexical and structural checks on visible routines without executing DDL."
+    objectGroupsValidate(
+        projectId: ID!
+        connectionId: ID!
+        catalogName: String!
+        schemaName: String!
+        groupId: ID!
+        recursive: Boolean
+    ): ObjectGroupValidationReport! @since(version: "26.3.2")
 }
 
 extend type Mutation {

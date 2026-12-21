@@ -58,18 +58,28 @@ describe('ObjectGroupsApiService', () => {
     const objectGroupsExport = vi.fn().mockResolvedValue({
       objectGroupsExport: { format: 'ZIP', fileName: 'public_routines.zip', contentBase64: '', succeededCount: 1, failedCount: 0, manifest: [] },
     });
+    const objectGroupsValidate = vi.fn().mockResolvedValue({
+      objectGroupsValidate: {
+        checkLevel: 'STATIC_LEXICAL_STRUCTURAL',
+        summary: { passedCount: 1, failedCount: 0, warningCount: 0, skippedCount: 0, unverifiableCount: 0 },
+        results: [],
+      },
+    });
     const api = new ObjectGroupsApiService({
-      sdk: { objectGroupsRules, objectGroupsPreviewRules, objectGroupsApplyRules, objectGroupsExport },
+      sdk: { objectGroupsRules, objectGroupsPreviewRules, objectGroupsApplyRules, objectGroupsExport, objectGroupsValidate },
     } as unknown as GraphQLService);
 
     await api.listRules(scope);
     const preview = await api.previewRules(scope);
     const applied = await api.applyRules(scope, 3);
     const exported = await api.exportRoutines(scope, 'g1', true, 'ZIP');
+    const report = await api.validateRoutines(scope, 'g1', true);
 
     expect(preview.lockedCount).toBe(1);
     expect(applied.revision).toBe(4);
     expect(exported.fileName).toBe('public_routines.zip');
     expect(objectGroupsExport).toHaveBeenCalledWith({ ...scope, groupId: 'g1', recursive: true, format: 'ZIP' });
+    expect(report.checkLevel).toBe('STATIC_LEXICAL_STRUCTURAL');
+    expect(report.summary.passedCount).toBe(1);
   });
 });

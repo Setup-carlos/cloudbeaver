@@ -29,6 +29,8 @@ import io.cloudbeaver.service.objectgroups.RoutineKeyResolver;
 import io.cloudbeaver.service.objectgroups.RoutineKeyResolver.RoutineDefinitionResult;
 import io.cloudbeaver.service.objectgroups.RoutineKeyResolver.RoutineInfo;
 import io.cloudbeaver.service.objectgroups.RoutineRulesEngine.RoutineEntry;
+import io.cloudbeaver.service.objectgroups.RoutineStaticValidator;
+import io.cloudbeaver.service.objectgroups.RoutineStaticValidator.ValidationResult;
 import io.cloudbeaver.service.objectgroups.db.ObjectGroupsSchemaVersionManager;
 import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore;
 import io.cloudbeaver.service.objectgroups.db.ObjectGroupsStore.DissolvePreview;
@@ -366,6 +368,60 @@ public class WebServiceObjectGroups implements DBWServiceObjectGroups {
             succeeded,
             failed,
             manifest
+        );
+    }
+
+    @NotNull
+    @Override
+    public ValidationReport validateRoutines(
+        @NotNull WebSession webSession,
+        @NotNull String projectId,
+        @NotNull String connectionId,
+        @NotNull String catalogName,
+        @NotNull String schemaName,
+        @NotNull String groupId,
+        @Nullable Boolean recursive
+    ) throws DBWebException {
+        boolean includeDescendants = recursive == null || recursive;
+        ResolvedContext ctx = resolveContext(webSession, projectId, connectionId, catalogName, schemaName);
+        GroupCatalog catalog = execute(() -> ctx.store().list(ctx.scope(), ctx.visibleObjectIds()));
+        Map<String, String> memberGroupById = new HashMap<>(catalog.members().size());
+        for (MemberRecord member : catalog.members()) {
+            memberGroupById.put(member.objectId(), member.groupId());
+        }
+        Set<String> includedGroups = resolveIncludedGroups(groupId, includeDescendants, catalog.groups());
+        Set<String> targetObjectIds = new LinkedHashSet<>();
+        for (RoutineInfo routine : ctx.routines()) {
+            String assigned = memberGroupById.get(routine.objectId());
+            boolean include = "all".equals(groupId)
+                || (ObjectGroupsStore.ROOT_GROUP_ID.equals(groupId) && assigned == null)
+                || (assigned != null && includedGroups.contains(assigned));
+            if (include) {
+                targetObjectIds.add(routine.objectId());
+            }
+        }
+        WebConnectionInfo connectionInfo = resolveConnection(webSession, projectId, connectionId);
+        Map<String, RoutineDefinitionResult> defs = RoutineKeyResolver.readRoutineDefinitions(
+            webSession.getProgressMonitor(),
+            connectionInfo,
+            catalogName,
+            schemaName,
+            targetObjectIds
+        );
+        List<ValidationResult> results = new ArrayList<>(targetObjectIds.size());
+        for (String objectId : targetObjectIds) {
+            RoutineDefinitionResult def = defs.get(objectId);
+            results.add(RoutineStaticValidator.validate(
+                objectId,
+                def == null ? "unknown" : def.language(),
+                def == null ? null : def.definition(),
+                def == null ? "Definition unavailable" : def.error()
+            ));
+        }
+        return new ValidationReport(
+            RoutineStaticValidator.CHECK_LEVEL,
+            RoutineStaticValidator.summarize(results),
+            results
         );
     }
 

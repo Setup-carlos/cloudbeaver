@@ -11,7 +11,13 @@ import { useEffect, useState } from 'react';
 import { useObservableRef } from '@cloudbeaver/core-blocks';
 import { useService } from '@cloudbeaver/core-di';
 import type { DialogComponentProps } from '@cloudbeaver/core-dialogs';
-import type { ObjectGroupDissolvePreview, ObjectGroupRoutine, ObjectGroupRule, ObjectGroupRulePreview } from '@cloudbeaver/core-sdk';
+import type {
+  ObjectGroupDissolvePreview,
+  ObjectGroupRoutine,
+  ObjectGroupRule,
+  ObjectGroupRulePreview,
+  ObjectGroupValidationReport,
+} from '@cloudbeaver/core-sdk';
 
 import { branches, descendants, nameError, type IGroup } from './groups.js';
 import { isObjectGroupConflictError, ObjectGroupsApiService, ROOT_GROUP_ID } from './ObjectGroupsApiService.js';
@@ -76,6 +82,7 @@ function useRemoteObjectGroups(scope: IObjectGroupScope, api: ObjectGroupsApiSer
       dissolvePreview: undefined as ObjectGroupDissolvePreview | undefined,
       rules: [] as ObjectGroupRule[],
       rulePreview: undefined as ObjectGroupRulePreview | undefined,
+      validationReport: undefined as ObjectGroupValidationReport | undefined,
       exportRecursive: true,
 
       get tree() {
@@ -160,6 +167,10 @@ function useRemoteObjectGroups(scope: IObjectGroupScope, api: ObjectGroupsApiSer
 
       clearRulePreview() {
         this.rulePreview = undefined;
+      },
+
+      clearValidationReport() {
+        this.validationReport = undefined;
       },
 
       setExportRecursive(recursive: boolean) {
@@ -258,6 +269,22 @@ function useRemoteObjectGroups(scope: IObjectGroupScope, api: ObjectGroupsApiSer
 
           runInAction(() => {
             this.statusMessage = `${t.exported} ${result.succeededCount} ${t.count}${result.failedCount > 0 ? ` · ${t.failed} ${result.failedCount} ${t.count}` : ''}`;
+            this.busy = false;
+          });
+        } catch (error) {
+          this.handleError(error);
+        }
+      },
+
+      async validateGroup() {
+        this.busy = true;
+        this.error = '';
+
+        try {
+          const report = await this.api.validateRoutines(this.scope, this.selectedGroup, this.exportRecursive);
+
+          runInAction(() => {
+            this.validationReport = report;
             this.busy = false;
           });
         } catch (error) {
@@ -426,6 +453,7 @@ function useRemoteObjectGroups(scope: IObjectGroupScope, api: ObjectGroupsApiSer
       dissolvePreview: observable.ref,
       rules: observable.ref,
       rulePreview: observable.ref,
+      validationReport: observable.ref,
       exportRecursive: observable.ref,
       tree: computed,
       groupPaths: computed,
@@ -439,6 +467,7 @@ function useRemoteObjectGroups(scope: IObjectGroupScope, api: ObjectGroupsApiSer
       toggleSelect: action.bound,
       clearDissolvePreview: action.bound,
       clearRulePreview: action.bound,
+      clearValidationReport: action.bound,
       setExportRecursive: action.bound,
       load: action.bound,
       loadRules: action.bound,
@@ -447,6 +476,7 @@ function useRemoteObjectGroups(scope: IObjectGroupScope, api: ObjectGroupsApiSer
       previewRules: action.bound,
       applyRules: action.bound,
       exportGroup: action.bound,
+      validateGroup: action.bound,
       handleError: action.bound,
       saveGroup: action.bound,
       moveSelected: action.bound,
@@ -672,6 +702,9 @@ export const RemoteManager = observer(function RemoteManager({ payload, resolveD
               <button disabled={vm.busy} onClick={() => void vm.exportGroup('SQL')}>
                 {t.exportSql}
               </button>
+              <button disabled={vm.busy} onClick={() => void vm.validateGroup()}>
+                {t.validate}
+              </button>
               <output>{vm.statusMessage}</output>
             </footer>
           </div>
@@ -817,6 +850,30 @@ export const RemoteManager = observer(function RemoteManager({ payload, resolveD
               <button onClick={() => vm.clearRulePreview()}>{t.cancel}</button>
             </div>
           )}
+        </section>
+      )}
+
+      {vm.validationReport && (
+        <section aria-label={t.validate}>
+          <div className={s['bar']}>
+            <strong>
+              {t.validate} ({vm.validationReport.checkLevel}): {t.passed} {vm.validationReport.summary.passedCount} · {t.failed}{' '}
+              {vm.validationReport.summary.failedCount} · {t.warning} {vm.validationReport.summary.warningCount} · {t.skipped}{' '}
+              {vm.validationReport.summary.skippedCount} · {t.unverifiable} {vm.validationReport.summary.unverifiableCount}
+            </strong>
+            <button onClick={() => vm.clearValidationReport()}>{t.close}</button>
+          </div>
+          {vm.validationReport.results
+            .filter(item => item.status !== 'PASSED')
+            .slice(0, 20)
+            .map(item => (
+              <div key={item.objectId} className={s['bar']}>
+                <span>
+                  [{item.status}] {item.language}
+                  {item.line ? ` L${item.line}:${item.column ?? 1}` : ''} — {item.message}
+                </span>
+              </div>
+            ))}
         </section>
       )}
     </article>

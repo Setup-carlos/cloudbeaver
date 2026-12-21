@@ -14,7 +14,7 @@
 | PoC-04 | [隔离验证通过](poc.md#poc-04) · 进行中 | GraphQL、服务端身份和权限、内部管理库存储与迁移 | 真实会话鉴权、持久化、冲突、回退及端到端测试 |
 | V1.0 | 骨架与隔离联调通过 | 基础分组、层级、筛选、移动、重命名、解散 | AC-01、02 的分组部分、03、05、08、09（待真实库端到端回归） |
 | V1.1 | 端到端接线完成（待真实库回归） | 自动规则、规则应用及批量导出 | AC-02 的导出部分、04、06 |
-| V1.2 | 待开发 | 静态语法检查及结果报告 | AC-07 中静态检查部分 |
+| V1.2 | 静态检查与报告已接线（待真实库回归） | 静态语法检查及结果报告 | AC-07 中静态检查部分 |
 | V1.3 | 待开发 | 依赖检查与受控隔离库编译 | AC-07 中依赖与隔离编译部分 |
 
 各版本功能边界和详细验收标准以[需求规格](requirements.md)为准，路线不承诺发布日期。PoC 中的前缀预览用于验证交互，正式自动规则归属 V1.1。
@@ -54,6 +54,7 @@
 - [x] V1.0 体验收尾：前端 `isSupportedObjectGroupDriver` 驱动过滤（接入 `ConnectionInfoResource`）、`RemoteManager` 刷新保留树与列表不卸载；`dissolve` 保留 PoC-04 越权拒绝语义不变；`plugin-object-groups` Vitest 13/13 与 `product-default` bundle（19.54s）通过。
 - [x] V1.1 最小核心引擎：新增 `CB_OBJGRP` v1→v2 增量迁移（`cb_objgrp_update_2.sql`）、`RoutineRulesEngine`、`RoutineExportBuilder`（提交 `2629753de`）。
 - [x] V1.1 GraphQL 接口、规则持久化与前端 UI 接线：新增 6 个 GraphQL 操作（`objectGroupsRules`、`objectGroupsSaveRule`、`objectGroupsDeleteRule`、`objectGroupsPreviewRules`、`objectGroupsApplyRules`、`objectGroupsExport`）、`RoutineKeyResolver.readRoutineDefinitions`、`core-sdk` 生成及 `RemoteManager` 规则/导出面板；GraphQL Java 24.5 解析校验通过（`types=17`），后端单测 **15/15**、前端 Vitest **14/14**、`oxlint` 0 error、`oxfmt` 及 `product-default` bundle（18.82s）通过。
+- [x] V1.2 静态检查与报告：新增 `RoutineStaticValidator`（`STATIC_LEXICAL_STRUCTURAL` 级别：引号/注释/美元符块/括号平衡、`plpgsql` `BEGIN`/`IF`/`LOOP`/`CASE` 结构、`EXECUTE` 动态 SQL 与不支持语言标 `UNVERIFIABLE`、双分号标 `WARNING`、空定义标 `SKIPPED`）及 `objectGroupsValidate` GraphQL / `core-sdk` / `RemoteManager` 报告面板；后端单测 **18/18**、GraphQL Schema（`types=20`）、前端 Vitest **14/14**、`oxlint` 0 error、`oxfmt` 及 `product-default` bundle（22.42s）通过。
 - [ ] `zh.ts` 迁移至 `LocaleService`（Lingui）；若需要异步任务/大文件流式下载，按规模评估扩展。
 - [ ] 连接真实 PostgreSQL / GaussDB / DWS 实例验证浏览器内右键打开、例程列表读取、跨作用域隔离、冲突提示与完整回归（当前环境未配置测试库环境变量）。
 - [ ] 在可联网或完整 p2 缓存的 CI 环境执行全量 Tycho 打包与 `CEServerTestSuite`（本机离线遇到 `io.cloudbeaver.slf4j` 与 `surefire:3.5.0` 阻塞）。
