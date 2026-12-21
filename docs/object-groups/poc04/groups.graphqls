@@ -1,0 +1,28 @@
+# Internal experiment only. Identity and scope come from the test session.
+type Query {
+  objectGroupsList: GroupCatalog!
+}
+
+type Mutation {
+  objectGroupsCreate(parentId: ID!, name: String!, objectIds: [ID!]! = [], revision: Int!): ID!
+  objectGroupsRename(groupId: ID!, name: String!, revision: Int!): ID!
+  objectGroupsMoveMembers(groupId: ID!, objectIds: [ID!]!, revision: Int!): ID!
+  objectGroupsDissolve(groupId: ID!, revision: Int!): ID!
+}
+
+type GroupCatalog {
+  revision: Int!
+  groups: [RoutineGroup!]!
+  members: [Membership!]!
+}
+
+type RoutineGroup {
+  groupId: ID!
+  parentId: ID!
+  name: String!
+}
+
+type Membership {
+  objectId: ID!
+  groupId: ID!
+}
