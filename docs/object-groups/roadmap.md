@@ -4,7 +4,7 @@
 
 ## 当前进度
 
-当前处于可行性验证阶段，正式产品尚未实施。PoC-01 已完成隔离实验；PoC-02 已完成 openGauss 单 Schema 样本验证，原生 PostgreSQL 和真实华为 DWS 待验证。PoC-03 隔离原型已通过交互测试，CE 菜单与对话框服务已在隔离页面运行，动态层级交互已复验。PoC-04 已进入隔离后端验证，真实会话和完整产品集成待验证。
+当前处于可行性验证阶段，正式产品尚未实施。PoC-01 已完成隔离实验；PoC-02 已完成 **openGauss 6.0.3 与原生 PostgreSQL 17.12** 单 Schema 样本对比（真实华为 DWS、重载、过程、包及自定义类型待测）。PoC-03 隔离原型已通过交互测试，CE 菜单与对话框服务已在隔离页面运行，动态层级交互已复验。PoC-04 已通过隔离后端验证，真实会话和完整产品集成待验证。[ADR-0003](../decisions/0003-object-groups.md) 已采纳。
 
 | 阶段 | 状态 | 交付目标 | 验收条件 |
 |---|---|---|---|
@@ -24,7 +24,7 @@
 | 证据 | 可确认 | 不可据此确认 |
 |---|---|---|
 | [PoC-01 实验提交 2408e397](https://github.com/Setup-carlos/cloudbeaver/commit/2408e39729e09ed93dc0f06cae622fdbf829ac3e) | 仓库 H2 2.1.214，13 项检查、三轮通过 | 产品真实鉴权、管理库迁移 |
-| [PoC-02 脱敏验收记录](poc.md#poc-02-补测2026-12-21--只读清单-17-节) · [只读验证 SQL](poc02-validation.sql) | openGauss 6.0.3 单 Schema 1～7 节全量实测：确认 `pg_get_functiondef` 返回 `record`（`42883` + 双分号/截断隐患）、`pg_get_function_identity_arguments` 含参数名与 `OUT` 参数、候选键 0 重复、5+5+1 前缀分布 | 真实重载、`INOUT`/`VARIADIC`、存储过程、包内例程、自定义类型 Schema、原生 PostgreSQL 与华为 DWS 正式验收 |
+| [PoC-02 脱敏验收记录](poc.md#poc-02-原生-postgresql-1712-实测对比2026-12-21) · [只读验证 SQL](poc02-validation.sql) | openGauss 6.0.3（11 函数）与原生 PostgreSQL 17.12（6 函数）单 Schema 对比：确认 `pg_get_functiondef` 差异（`record` + 尾分号 vs `text` + 无尾分号）、两库 `identity_args` 均含参数名与 `OUT` 参数、均无重复键、命名均呈 `<domain>_<subdomain>_f_<name>` | 真实重载、`INOUT`/`VARIADIC`、存储过程、包内例程、自定义类型 Schema、真实华为 DWS 正式验收 |
 | [PoC-03 前端原型提交 15ebb63a](https://github.com/Setup-carlos/cloudbeaver/commit/15ebb63a592659a4147f8b0033a53c85ae0916ff) | 隔离插件 `@cloudbeaver/plugin-object-groups` 交互、CE 菜单与对话框服务、动态层级、7 项 Vitest、Oxlint/Oxfmt 及 Vite 构建 | 产品 DI 生命周期挂载、真实目录识别、GraphQL 持久化与原生导航回退 |
 | [PoC-04 隔离后端提交 5ce4c133](https://github.com/Setup-carlos/cloudbeaver/commit/5ce4c13367d1c90e66c9146efbe845e958ac40d2) | 独立 H2 2.1.214 + 进程内 GraphQL Java 24.5，`seed` / `reopen` / `rollback` 连续三轮通过 | `CBDatabase` 版本迁移链、CE OSGi/HTTP、`WebSession` 真实鉴权与前端 SDK 联调 |
 
@@ -55,8 +55,8 @@
 ## 正式实施前的待决事项和风险
 
 - [x] 已确认混合分组、单一主组、个人持久化、自动规则默认口径与隔离编译判据，[ADR-0003](../decisions/0003-object-groups.md) 已更新为已采纳；管理库迁移确定为独立 `MODULE_ID = 'CB_OBJGRP'` + 专属 `SQLSchemaVersionManager`。
-- [x] 已在 openGauss 6.0.3 完成 [poc02-validation.sql](poc02-validation.sql) 1～7 节复测（[脱敏结论](poc.md#poc-02-补测2026-12-21--只读清单-17-节)），并据此修正 `design.md` 的 `object_key` 规范（改用 `proargtypes` 规范化，禁用原始 `pg_get_function_identity_arguments`）。
-- [ ] **当前等待**：使用 [poc02-validation.sql](poc02-validation.sql) 在授权测试环境补测 **原生 PostgreSQL** 与 **真实华为 DWS**（覆盖真实重载、`INOUT`/`VARIADIC`、存储过程、包内例程、自定义类型 Schema 及 `pg_get_functiondef` 结构化读取）。
+- [x] 已在 openGauss 6.0.3（11 函数）与原生 PostgreSQL 17.12（6 函数）完成单 Schema 实测对比（[脱敏结论](poc.md#poc-02-原生-postgresql-1712-实测对比2026-12-21)），已修正 `design.md` 的 `object_key` 规范（改用 `proargtypes` 规范化）。
+- [ ] 待补测：真实 **华为 DWS**（含包内例程）及两库的存储过程、真实重载、`INOUT`/`VARIADIC`、自定义类型 Schema、`pg_get_functiondef` 结构化读取（不阻塞 V1.0 后端骨架启动）。
 - [ ] 确认服务端会话鉴权、撤权与对象重建行为，完成管理库迁移、备份恢复和降级验收。
 - [ ] 建立规模性能基线（100 / 1,000 / 5,000 对象），依据实测设定验收阈值。
 

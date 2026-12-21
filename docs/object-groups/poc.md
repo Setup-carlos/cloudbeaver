@@ -53,13 +53,27 @@ openGauss 单 Schema 的普通函数元数据读取及前缀规则模拟成功�
 |---|---|---|
 | 第 1 节（版本/路径） | openGauss 6.0.3（ARM64），非原生 PostgreSQL、非华为 DWS | 原生 PG 与真实华为 DWS 仍待测 |
 | 第 3 节（`gs_package` / 参数模式） | `LEFT JOIN pg_catalog.gs_package` 正常无报错；11 个 `plpgsql` 函数，`propackageid = 0`；10 个 `proargmodes::text = '{i,i,i,o,o}'`，1 个纯 `IN` 函数 `proallargtypes` 与 `proargmodes` 均为 `NULL`；显式 `::text` 全程未复现 `57P01` | 解析器必须把 `NULL` 视作全 `IN`；本样本无 `INOUT(b)` / `VARIADIC(v)` / `TABLE(t)`、存储过程(`p`)和包内例程 |
-| 第 3 节（`identity_args` 差异） | `pg_get_function_identity_arguments(p.oid)` 返回了**参数名与 `OUT` 参数**（形如 `OUT <arg> character varying`），与原生 PostgreSQL 口径不同 | **不得**直接将其作为跨环境 `object_key`；改用 `proargtypes` 仅输入类型向量按序经 `pg_type` + `pg_namespace` 规范化 |
+| 第 3 节（`identity_args`） | `pg_get_function_identity_arguments(p.oid)` 返回了**参数名与 `OUT` 参数**（形如 `OUT <arg> character varying`）；经 PG 17.12 实测，**两库行为一致** | **不得**直接将其作为跨环境 `object_key`（改参数名或 `OUT` 参数名会断绑）；改用 `proargtypes` 仅输入类型向量按序经 `pg_type` + `pg_namespace` 规范化 |
 | 第 4 节（候选键唯一性） | 返回 **0 行** | 仅当前单 Schema 样本，未覆盖真实重载 |
 | 第 5 节（非 `pg_catalog` 类型） | 返回 **0 行** | 当前样本均为内置类型，自定义类型与跨 Schema 同名类型待测 |
 | 第 6 节（`pg_get_functiondef`） | 原 `length(pg_get_functiondef(p.oid))` 报 SQLSTATE `42883`（`function length(record) does not exist`）。改用 `::text`（6b）后成功，头部为 `(4,"CREATE OR REPLACE FUNCTION ...`，尾部为 `...$function$;\n")` | 实锤 `GaussDBProcedure.java:121` 隐患：`substring(4, len - 2)` 保留 `;\n` 后第 78 行又追加 `;\n` 造成双分号；遇 `headerlines >= 10` 或 `"` 转义（`""`）会错位/污染源码。V1.1 导出须改为结构化取列 |
 | 第 7 节（分段分布） | 按 `_` 取前两段分布为 **5 + 5 + 1 = 11**（仅函数 `f`） | 命名呈 `<domain>_<subdomain>_f_<name>`，V1.1 规则需同时支持显式多段前缀和分段提取 |
 
-后续优先在授权的独立测试环境补充 **原生 PostgreSQL** 与 **真实华为 DWS** 的同份清单验证，覆盖真实重载、`INOUT` / `VARIADIC`、存储过程、包内例程、自定义类型 Schema 和结构化读取 `pg_get_functiondef`。
+### PoC-02 原生 PostgreSQL 17.12 实测对比（2026-12-21）
+
+使用 [poc02-validation.sql](poc02-validation.sql) 在 **PostgreSQL 17.12 (ARM64)** 单个授权 Schema 执行 1、2、4、5、6a、7 节（已脱敏，不含库名、账号、Schema 名、函数名与 OID）：
+
+| 对比维度 | 原生 PostgreSQL 17.12 | openGauss 6.0.3（GaussDB 驱动） | 对设计的影响 |
+|---|---|---|---|
+| 样本规模 | 6 个 `plpgsql` 函数（0 个存储过程、0 个重载） | 11 个 `plpgsql` 函数（0 个存储过程、0 个重载、0 个包内例程） | 均未覆盖存储过程、真实重载、`INOUT`/`VARIADIC` 与自定义类型 |
+| `proargmodes` / `proallargtypes` | 5 个 `{i,i,i,o,o}`（返回 `record`）；1 个纯 `IN` 均为 `NULL`（返回 `void`） | 10 个 `{i,i,i,o,o}`；1 个纯 `IN` 均为 `NULL` | 两库均需把 `NULL` 视作全 `IN` |
+| `pg_get_function_identity_arguments` | **包含**参数名与 `OUT` 参数 | **包含**参数名与 `OUT` 参数 | 修正此前“口径不同”的误判；因改参数名/OUT 名会断绑，统一改用 `proargtypes` |
+| 第 4 节重复检查 | **0 行** | **0 行** | 当前单 Schema 无重复 |
+| 第 5 节非 `pg_catalog` 类型 | **0 行** | **0 行** | 自定义类型 Schema 限定仍待测 |
+| `pg_get_functiondef` 返回格式 | 直接返回 **`text`**；首部 `CREATE OR REPLACE FUNCTION ...`，尾部 `$function$\n`（**无尾部分号**） | 返回 **`record`**（直接 `length()` 报 `42883`）；首部 `(4,"CREATE OR REPLACE FUNCTION ...`，尾部 `$function$;\n")`（**有尾部分号**） | V1.1 导出须按方言分别读取并归一化尾部分号，不得直接截取 `record::text` |
+| 命名分布 | 第 2 节实测为 **3 + 2 + 1 = 6**（`<domain>_<subdomain>_f_<name>`）；第 7 节查询返回空（疑为未替换默认 Schema 占位符，未作 0 行采信） | **5 + 5 + 1 = 11**（`<domain>_<subdomain>_f_<name>`） | 两库均证实 V1.1 需支持显式多段前缀和分段提取 |
+
+后续仅剩 **真实华为 DWS**（含包内例程）、以及两库的 **存储过程、真实重载、`INOUT`/`VARIADIC`、自定义类型 Schema、结构化读取 `pg_get_functiondef`** 待补测。
 
 ## PoC-03
 
