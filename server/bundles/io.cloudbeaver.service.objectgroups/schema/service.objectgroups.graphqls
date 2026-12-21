@@ -1,0 +1,117 @@
+####################################################
+# Object groups service (REQ-004)
+####################################################
+
+type ObjectGroup @since(version: "26.3.2") {
+    groupId: ID!
+    parentId: ID!
+    name: String!
+    description: String
+    sortOrder: Int!
+}
+
+type ObjectGroupMember @since(version: "26.3.2") {
+    objectId: ID!
+    groupId: ID!
+}
+
+type ObjectGroupCatalog @since(version: "26.3.2") {
+    revision: Int!
+    groups: [ObjectGroup!]!
+    members: [ObjectGroupMember!]!
+}
+
+type ObjectGroupRoutine @since(version: "26.3.2") {
+    objectId: ID!
+    objectType: String!
+    packageName: String!
+    name: String!
+    argTypes: [String!]!
+    displaySignature: String!
+    description: String
+}
+
+type ObjectGroupMutationResult @since(version: "26.3.2") {
+    groupId: ID!
+    revision: Int!
+}
+
+type ObjectGroupMoveResult @since(version: "26.3.2") {
+    targetGroupId: ID!
+    movedCount: Int!
+    unchangedCount: Int!
+    revision: Int!
+}
+
+type ObjectGroupDissolvePreview @since(version: "26.3.2") {
+    groupId: ID!
+    parentId: ID!
+    directMemberCount: Int!
+    directChildCount: Int!
+    conflictingChildNames: [String!]!
+}
+
+extend type Query {
+    "Lists routine groups and visible memberships for the current user's scope."
+    objectGroupsList(
+        projectId: ID!
+        connectionId: ID!
+        catalogName: String!
+        schemaName: String!
+    ): ObjectGroupCatalog! @since(version: "26.3.2")
+
+    "Lists accessible routine summaries with canonical proargtypes-based object keys."
+    objectGroupsRoutines(
+        projectId: ID!
+        connectionId: ID!
+        catalogName: String!
+        schemaName: String!
+    ): [ObjectGroupRoutine!]! @since(version: "26.3.2")
+
+    "Previews direct member and child group impact before dissolving a group."
+    objectGroupsPreviewDissolve(
+        projectId: ID!
+        connectionId: ID!
+        catalogName: String!
+        schemaName: String!
+        groupId: ID!
+    ): ObjectGroupDissolvePreview! @since(version: "26.3.2")
+}
+
+extend type Mutation {
+    "Creates, renames, or moves a routine group inside the caller's scope."
+    objectGroupsSaveGroup(
+        projectId: ID!
+        connectionId: ID!
+        catalogName: String!
+        schemaName: String!
+        groupId: ID
+        parentId: ID!
+        name: String!
+        description: String
+        sortOrder: Int
+        objectIds: [ID!]
+        expectedRevision: Int!
+    ): ObjectGroupMutationResult! @since(version: "26.3.2")
+
+    "Moves deduplicated visible routines into the target group (or 'root' to ungroup)."
+    objectGroupsMoveMembers(
+        projectId: ID!
+        connectionId: ID!
+        catalogName: String!
+        schemaName: String!
+        targetGroupId: ID!
+        objectIds: [ID!]!
+        expectedRevision: Int!
+    ): ObjectGroupMoveResult! @since(version: "26.3.2")
+
+    "Dissolves a group by promoting direct members and child groups one level."
+    objectGroupsDissolve(
+        projectId: ID!
+        connectionId: ID!
+        catalogName: String!
+        schemaName: String!
+        groupId: ID!
+        expectedRevision: Int!
+    ): ObjectGroupMutationResult! @since(version: "26.3.2")
+}

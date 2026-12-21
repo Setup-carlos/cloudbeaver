@@ -8,5 +8,6 @@ Bundle-Release-Date: 20270104
 Bundle-RequiredExecutionEnvironment: JavaSE-25
 Bundle-ActivationPolicy: lazy
 Require-Bundle: io.cloudbeaver.server
-Export-Package: io.cloudbeaver.service.objectgroups.db
+Export-Package: io.cloudbeaver.service.objectgroups,
+ io.cloudbeaver.service.objectgroups.db
 Automatic-Module-Name: io.cloudbeaver.service.objectgroups
