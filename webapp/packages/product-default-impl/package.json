@@ -28,6 +28,7 @@
     "@cloudbeaver/core-support": "workspace:*",
     "@cloudbeaver/core-version-update": "workspace:*",
     "@cloudbeaver/plugin-data-editor-public-settings": "workspace:*",
+    "@cloudbeaver/plugin-object-groups": "workspace:*",
     "@cloudbeaver/plugin-set-common": "workspace:*",
     "react": "^19",
     "tslib": "^2"

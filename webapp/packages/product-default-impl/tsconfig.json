@@ -29,6 +29,9 @@
       "path": "../plugin-data-editor-public-settings"
     },
     {
+      "path": "../plugin-object-groups"
+    },
+    {
       "path": "../plugin-set-common"
     }
   ],

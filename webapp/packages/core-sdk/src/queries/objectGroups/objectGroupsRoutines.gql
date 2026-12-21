@@ -1,0 +1,11 @@
+query objectGroupsRoutines($projectId: ID!, $connectionId: ID!, $catalogName: String!, $schemaName: String!) {
+  objectGroupsRoutines(projectId: $projectId, connectionId: $connectionId, catalogName: $catalogName, schemaName: $schemaName) {
+    objectId
+    objectType
+    packageName
+    name
+    argTypes
+    displaySignature
+    description
+  }
+}

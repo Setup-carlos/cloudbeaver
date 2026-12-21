@@ -6745,6 +6745,9 @@ importers:
 
   packages/plugin-object-groups:
     dependencies:
+      '@cloudbeaver/core-blocks':
+        specifier: workspace:*
+        version: link:../core-blocks
       '@cloudbeaver/core-data-context':
         specifier: workspace:*
         version: link:../core-data-context
@@ -6757,6 +6760,9 @@ importers:
       '@cloudbeaver/core-navigation-tree':
         specifier: workspace:*
         version: link:../core-navigation-tree
+      '@cloudbeaver/core-sdk':
+        specifier: workspace:*
+        version: link:../core-sdk
       '@cloudbeaver/core-view':
         specifier: workspace:*
         version: link:../core-view
@@ -9817,6 +9823,9 @@ importers:
       '@cloudbeaver/plugin-data-editor-public-settings':
         specifier: workspace:*
         version: link:../plugin-data-editor-public-settings
+      '@cloudbeaver/plugin-object-groups':
+        specifier: workspace:*
+        version: link:../plugin-object-groups
       '@cloudbeaver/plugin-set-common':
         specifier: workspace:*
         version: link:../plugin-set-common

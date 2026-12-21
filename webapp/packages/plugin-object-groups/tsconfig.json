@@ -14,6 +14,9 @@
       "path": "../../common-react/@dbeaver/react-tests"
     },
     {
+      "path": "../core-blocks"
+    },
+    {
       "path": "../core-cli"
     },
     {
@@ -27,6 +30,9 @@
     },
     {
       "path": "../core-navigation-tree"
+    },
+    {
+      "path": "../core-sdk"
     },
     {
       "path": "../core-view"

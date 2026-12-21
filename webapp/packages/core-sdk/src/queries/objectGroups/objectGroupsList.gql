@@ -1,0 +1,16 @@
+query objectGroupsList($projectId: ID!, $connectionId: ID!, $catalogName: String!, $schemaName: String!) {
+  objectGroupsList(projectId: $projectId, connectionId: $connectionId, catalogName: $catalogName, schemaName: $schemaName) {
+    revision
+    groups {
+      groupId
+      parentId
+      name
+      description
+      sortOrder
+    }
+    members {
+      objectId
+      groupId
+    }
+  }
+}

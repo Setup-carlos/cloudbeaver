@@ -1,0 +1,24 @@
+mutation objectGroupsMoveMembers(
+  $projectId: ID!
+  $connectionId: ID!
+  $catalogName: String!
+  $schemaName: String!
+  $targetGroupId: ID!
+  $objectIds: [ID!]!
+  $expectedRevision: Int!
+) {
+  objectGroupsMoveMembers(
+    projectId: $projectId
+    connectionId: $connectionId
+    catalogName: $catalogName
+    schemaName: $schemaName
+    targetGroupId: $targetGroupId
+    objectIds: $objectIds
+    expectedRevision: $expectedRevision
+  ) {
+    targetGroupId
+    movedCount
+    unchangedCount
+    revision
+  }
+}

@@ -9,12 +9,14 @@
 import { bootstrap } from '@cloudbeaver/core-bootstrap';
 
 import pluginDataEditorPublicSettings from '@cloudbeaver/plugin-data-editor-public-settings/module';
+import pluginObjectGroups from '@cloudbeaver/plugin-object-groups/module';
 import productDefault from './module.js';
 import { commonSet } from '@cloudbeaver/plugin-set-common';
 
 const PLUGINS = [
   ...commonSet,
   pluginDataEditorPublicSettings,
+  pluginObjectGroups,
   // must be las one to override all
   productDefault,
 ];

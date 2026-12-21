@@ -1,0 +1,20 @@
+mutation objectGroupsDissolve(
+  $projectId: ID!
+  $connectionId: ID!
+  $catalogName: String!
+  $schemaName: String!
+  $groupId: ID!
+  $expectedRevision: Int!
+) {
+  objectGroupsDissolve(
+    projectId: $projectId
+    connectionId: $connectionId
+    catalogName: $catalogName
+    schemaName: $schemaName
+    groupId: $groupId
+    expectedRevision: $expectedRevision
+  ) {
+    groupId
+    revision
+  }
+}

@@ -6,21 +6,53 @@
  * you may not use this file except in compliance with the License.
  */
 import { observer } from 'mobx-react-lite';
-import { useState } from 'react';
+import { lazy, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { DataContext } from '@cloudbeaver/core-data-context';
 import { CommonDialogService } from '@cloudbeaver/core-dialogs';
-import { DATA_CONTEXT_NAV_NODE } from '@cloudbeaver/core-navigation-tree';
+import { DATA_CONTEXT_NAV_NODE, DATA_CONTEXT_NAV_NODES } from '@cloudbeaver/core-navigation-tree';
 import { ActionService, KeyBindingService, MenuBaseItem, MenuService } from '@cloudbeaver/core-view';
 
-import { ObjectGroupsBootstrap } from './ObjectGroupsBootstrap.js';
-import { folders, sample, type Kind } from './routines.js';
+import { initialGroups } from './groups.js';
+import { folders, getFolderKind, sample, type Kind } from './routines.js';
 import { labels as t } from './zh.js';
 import s from './style.module.css';
 
+const Manager = lazy(async () => ({ default: (await import('./Manager.js')).Manager }));
+
 const dialogs = new CommonDialogService();
 const menus = new MenuService(new ActionService(new KeyBindingService()));
-new ObjectGroupsBootstrap(menus, dialogs).register();
+let demoCatalog = { rows: sample, groups: initialGroups };
+
+menus.addCreator({
+  root: true,
+  contexts: [DATA_CONTEXT_NAV_NODE],
+  isApplicable: context => (context.get(DATA_CONTEXT_NAV_NODES)?.().length ?? 0) <= 1,
+  getItems: (context, items) => {
+    const kind = getFolderKind(context.get(DATA_CONTEXT_NAV_NODE));
+    if (!kind) {
+      return items;
+    }
+
+    return [
+      ...items,
+      new MenuBaseItem(
+        { id: 'poc03-group-routines', label: t.open },
+        {
+          onSelect: () => {
+            void dialogs.open(Manager, {
+              initial: kind,
+              catalog: demoCatalog,
+              onChange: catalog => {
+                demoCatalog = catalog;
+              },
+            });
+          },
+        },
+      ),
+    ];
+  },
+});
 
 function getAction(kind: Kind) {
   const context = new DataContext();

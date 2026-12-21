@@ -1,0 +1,30 @@
+mutation objectGroupsSaveGroup(
+  $projectId: ID!
+  $connectionId: ID!
+  $catalogName: String!
+  $schemaName: String!
+  $groupId: ID
+  $parentId: ID!
+  $name: String!
+  $description: String
+  $sortOrder: Int
+  $objectIds: [ID!]
+  $expectedRevision: Int!
+) {
+  objectGroupsSaveGroup(
+    projectId: $projectId
+    connectionId: $connectionId
+    catalogName: $catalogName
+    schemaName: $schemaName
+    groupId: $groupId
+    parentId: $parentId
+    name: $name
+    description: $description
+    sortOrder: $sortOrder
+    objectIds: $objectIds
+    expectedRevision: $expectedRevision
+  ) {
+    groupId
+    revision
+  }
+}

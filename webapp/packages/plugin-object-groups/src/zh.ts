@@ -57,4 +57,7 @@ export const labels = {
   unchanged: '已在目标组',
   change: '将移动',
   count: '项',
+  loading: '加载中…',
+  reload: '重新加载',
+  conflictReload: '分组已被其他会话修改，请重新加载后再操作。',
 };

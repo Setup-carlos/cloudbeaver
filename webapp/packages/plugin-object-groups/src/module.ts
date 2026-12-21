@@ -6,11 +6,14 @@
  * you may not use this file except in compliance with the License.
  */
 import { Bootstrap, ModuleRegistry } from '@cloudbeaver/core-di';
+
+import { ObjectGroupsApiService } from './ObjectGroupsApiService.js';
 import { ObjectGroupsBootstrap } from './ObjectGroupsBootstrap.js';
 
 export default ModuleRegistry.add({
   name: '@cloudbeaver/plugin-object-groups',
   configure: services => {
+    services.addSingleton(ObjectGroupsApiService);
     services.addSingleton(Bootstrap, ObjectGroupsBootstrap);
   },
 });
