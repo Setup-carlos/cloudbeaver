@@ -38,3 +38,18 @@ node "$bin/export-svg.mjs" cloudbeaver.html cloudbeaver.svg light
 ```
 
 项目文档与对应源码同步提交。交互 HTML、生成日志和安装包保存在仓库之外或本地忽略目录。
+
+上述命令仅生成 `cloudbeaver.svg`。系统上下文、运行容器和查询时序分别使用 [context.svg](diagrams/context.svg)、[containers.svg](diagrams/containers.svg) 和 [query.svg](diagrams/query.svg) 作为独立源文件。修改后在窄屏与桌面检查文字、箭头及深浅背景下的可读性。
+
+## 提交与发布验收
+
+在仓库根目录运行 `python docs/check_docs.py`（Python 3.9+），再运行 `git diff --cached --check`。前者检查本地 Markdown 行内链接的目标路径、SVG XML 和图源标签，后者检查暂存差异。页面锚点、外链和图示语义需人工核对。
+
+| 验收环节 | 应保留的证据 | 未通过时 |
+|---|---|---|
+| 源码 | 四个仓库各自的完整 HEAD 和工作区状态，JDK、构建命令、语言环境 | 有本地修改时记录差异来源，标明复现限制 |
+| 制品 | 同一 CHG 目录下的 ZIP 文件名、字节数、SHA-256、依赖清单、测试摘要 | 校验不符时停止分发，保留上一版证据 |
+| 功能 | 空工作区启动、五个驱动 ID、[逐库验收](requirements.md)与中文环境复测 | 按库登记通过、失败或未测，注明影响范围 |
+| 恢复 | 在副本上复核登录、权限、连接和项目文件 | 恢复未验证时保留旧实例及匹配备份，暂缓替换 |
+
+每轮复测在变更目录内使用新文件名。发布时同步更新首页的证据链接。记录测试执行者、日期、环境和未测项，禁止把历史测试记作本轮执行。

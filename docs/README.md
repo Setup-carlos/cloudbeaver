@@ -14,14 +14,19 @@
 | 当前方案的收益、局限和演进条件 | [架构评估](assessment.md) |
 | 增加需求、发布、压测时怎么记录 | [维护规范与模板](maintenance.md) |
 
-![五库版运行架构](diagrams/cloudbeaver.svg)
+![系统上下文](diagrams/context.svg)
 
-浏览器经 GraphQL 操作数据库。业务连接走各自的 JDBC，内部 H2 负责服务管理数据。驱动列表控制可见范围，权限仍需要单独验证。
+## 交付与验证
 
-## 当前交付
+| 变更记录提交 | 本机 ZIP 字节数 | 英文环境平台测试 |
+|---|---:|---|
+| [dfb511a6](https://github.com/Setup-carlos/cloudbeaver/commit/dfb511a6ba1a2143b05b7697a9edabc24696d6b4) · 五库与 H2 v2 | [78,852,243](https://github.com/Setup-carlos/cloudbeaver/blob/dfb511a6ba1a2143b05b7697a9edabc24696d6b4/docs/evidence/release.sha256) | [353 项](evidence/test-summary.json) |
+| [e6320c1a](https://github.com/Setup-carlos/cloudbeaver/commit/e6320c1a0abb9774903aca4113bc82ab7aac8122) · GaussDB 标签和参数解析 | [78,838,246](evidence/release.sha256) | [354 项](evidence/CHG-004/test-summary.json) |
 
-- 精简包 `cloudbeaver-five-db.zip` 为本机生成物，78,838,246 字节。文件名可复用，核对版本请用 [SHA-256 清单](evidence/release.sha256)。
-- 分支 `dev_1220`，基点 `b20821a78`。裁剪涉及 13 个后端文件，源码与文档一同纳入版本管理。
-- **下一步** 用授权测试账号完成 PostgreSQL 及真实华为 GaussDB(DWS) 的只读验证。测试环境的 openGauss 只能提供额外兼容性证据。
+两次交付均使用 `cloudbeaver-five-db.zip`。点击字节数查看对应校验清单，首行是 ZIP 的 SHA-256。提交记录说明何时登记证据，无法据此确定本机打包时的完整工作区状态。测试数按版本分别统计。
+
+[首轮裁剪](https://github.com/Setup-carlos/cloudbeaver/commit/dfb511a6ba1a2143b05b7697a9edabc24696d6b4)涉及 13 个后端文件。[从基点到审计快照的累计差异](https://github.com/Setup-carlos/cloudbeaver/compare/b20821a783cafee69c151c55b83dbe19273e73bb...d13aeef8a3f4820b1b548f82b99a78eddc4eaf99)涉及 15 个不同的后端文件，未修改前端源码。
+
+**下一步** 用授权测试账号完成 PostgreSQL 及真实华为 GaussDB(DWS) 的只读验证。测试环境的 openGauss 只能提供额外兼容性证据。
 
 本目录是该项目的文档入口。后续按需求编号关联变更、验证与评估。源码链接均相对当前仓库解析。

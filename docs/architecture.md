@@ -6,6 +6,10 @@
 
 CloudBeaver CE 是浏览器端数据库管理工具。前端按功能插件组合，后端在同一 Java 进程中运行嵌入式 Jetty 和 OSGi 插件。Maven/Tycho 在构建时选择产品插件，独立 JDBC 文件随发行包交付。数据库客户端与内部管理库的连接生命周期分开。
 
+![运行容器](diagrams/containers.svg)
+
+下图展开 Java 进程内部的服务关系。注册表参与驱动发现，查询使用已选连接的 SQL 上下文。
+
 ![运行架构](diagrams/cloudbeaver.svg)
 
 | 边界 | 职责与代码入口 | 二次开发落点 |
@@ -22,7 +26,17 @@ CloudBeaver CE 是浏览器端数据库管理工具。前端按功能插件组�
 
 **2. 建连和查询。** 连接输入处理器通过 [WebDataSourceUtils.getDriverById](../server/bundles/io.cloudbeaver.model/src/io/cloudbeaver/utils/WebDataSourceUtils.java) 将 `providerId:driverId` 解析为驱动，再构造数据源。SQL 请求经 [WebServiceBindingSQL](../server/bundles/io.cloudbeaver.server/src/io/cloudbeaver/service/sql/WebServiceBindingSQL.java) 携带会话、项目和 SQL 上下文，`asyncSqlExecuteQuery` 提交任务，`asyncSqlExecuteResults` 取结果。定位慢查询时应分别测量提交、执行、取数和前端呈现。
 
+![异步查询时序](diagrams/query.svg)
+
+提交时，服务检查连接的脚本执行权限，随后调用 `WebSQLUtils.createAsyncTaskExecuteSqlQuery`。取结果时，服务用当前会话的 `asyncTaskStatus` 查询任务。图中省略等待、轮询和失败分支。排查时先核对会话与任务 ID，再区分提交失败、执行异常和取结果失败。
+
 **3. 服务启动。** [内部安全控制器工厂](../server/bundles/io.cloudbeaver.service.security/src/io/cloudbeaver/service/security/EmbeddedSecurityControllerFactory.java) 创建 CBDatabase，按配置初始化内部数据库。默认 `h2_embedded_v2`，文件位于 `workspace/.data/cb.h2v2.dat.mv.db`。H2 不出现在正式版业务连接列表。旧配置若仍指向 `h2_embedded`，应先用具备旧驱动的版本迁移。
+
+## 驱动变更检查顺序
+
+1. 核对 [Maven 模块](../server/drivers/pom.xml)、[CE 产品组成](../server/features/io.cloudbeaver.product.ce.feature/feature.xml)与[驱动注册](../server/bundles/io.cloudbeaver.resources.drivers.base/plugin.xml)。测试产品另行注册 H2 v2。
+2. 对照 [DWS 适配器](../server/bundles/io.cloudbeaver.resources.drivers.base/src/io/cloudbeaver/drivers/dws/DwsDataSourceProvider.java)和[回归用例](../server/test/io.cloudbeaver.test.platform/src/io/cloudbeaver/test/platform/ProductDriversTest.java)。适配器识别华为 PGobject，其他类型交回父类。驱动配置含 `prepareThreshold=0`，当前档案未记录选值依据，调整前先在同版本 DWS 上对照验证。
+3. 分别验收向导展示、授权建连和真实元数据。注册表筛选与按 ID 解析走不同路径。如需限制所有建连入口，先明确策略并覆盖已有连接和导入场景。
 
 ## 如何定位裁剪问题
 

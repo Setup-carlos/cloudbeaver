@@ -6,7 +6,7 @@
 
 **已实测交付体积和功能。尚无吞吐量、响应时间、并发能力或资源占用的对照数据。** 体积按所在目录内文件字节求和，1 MiB = 1,048,576 字节；ZIP 为压缩后整个发行包，两类指标不可相加。
 
-| 指标 | 参照 | 最终值 | 观察 |
+| 指标 | 参照 | CHG-002 观测值 | 观察 |
 |---|---:|---:|---|
 | 驱动目录未压缩体积 | 本机原部署 184,624,095 B | 26,156,407 B | 176.07 → 24.94 MiB，减少 85.83% |
 | 驱动顶层目录 | 原部署 18 | 6 | 含五类业务库和内部 H2 v2，共 14 个文件 |
@@ -21,6 +21,10 @@
 | 空工作区启动 | /status 200，生成 H2 v2 数据文件 | 证明新安装可初始化，未测旧库迁移或容灾恢复 |
 | GraphQL 驱动目录 | 5 项，全部 enabled 和 driverInstalled | 未验证浏览器逐项交互、真实建连和结果正确性 |
 | 本地化 | 初次中文环境有 1 项失败，英文环境通过 | ConnectionMetadataLocalizationTest.connectionPropertiesUseSessionLocale 的未支持语言回退与预期不一致，仍需单独复核 |
+
+### CHG-004 回归记录
+
+[e6320c1a](https://github.com/Setup-carlos/cloudbeaver/commit/e6320c1a0abb9774903aca4113bc82ab7aac8122) 更新了[制品清单](../evidence/release.sha256)。[英文平台测试](../evidence/CHG-004/test-summary.json)共 354 项，新增 DWS 参数向量用例。该结果未覆盖真实 DWS 目录，也未解决上表中的中文环境问题。运行性能仍待测。
 
 ## 后续压测设计（待执行）
 

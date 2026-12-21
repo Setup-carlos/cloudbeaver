@@ -95,7 +95,9 @@ For a focused check, use a package's existing script, for example `pnpm --filter
 - Before backend work, read and follow `../dbeaver/AGENTS.md` for inherited Java and Tycho conventions.
 - Cloudbeaver does not use SWT or Eclipse RCP, and its backend is headless.
 - Configuration file is generated using `apps/config-generator`. For making changes there, update `config/template/cloudbeaver-base.conf` or use patches (for specific product parameters).
-- The backend must support at least the following databases: PostgreSQL, MySQL, Oracle, and SQL Server. Support for additional databases is optional.
+- Upstream includes SQL Server in its backend support baseline. This fork ships the [five business drivers](docs/decisions/0001-five-drivers.md). Keep the SQL Server test dependency separate from product registration and [internal H2](docs/decisions/0002-h2-v2.md).
+- For driver work, follow [the code paths](docs/architecture.md) and check the Maven modules, CE feature, plugin registry and ProductDriversTest together. Report live database checks separately from mocked tests.
+- For routine groups, read [REQ-004](docs/object-groups/requirements.md) and [ADR-0003](docs/decisions/0003-object-groups.md) before implementation. Check approval status and keep grouping writes out of business databases.
 
 ### GraphQL API
 

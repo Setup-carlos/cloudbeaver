@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="zh" viewBox="0 0 560 410" font-family="sans-serif" role="img" aria-labelledby="title">
+<title id="title">运行容器 · 单实例部署</title>
+<defs>
+<marker id="end" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#426582"/>
+</marker>
+</defs>
+<rect width="560" height="410" rx="15" fill="#f7fafc"/>
+<text x="280" y="35" text-anchor="middle" font-size="21" fill="#16344b">运行容器 · 单实例部署</text>
+<rect x="55" y="54" width="450" height="68" rx="10" fill="#e1f1fa"/>
+<text x="280" y="81" text-anchor="middle" font-size="19" fill="#16344b">浏览器中的 Web 应用</text>
+<text x="280" y="105" text-anchor="middle" font-size="15" fill="#16344b">React、插件与 GraphQL SDK</text>
+<path d="M280 122L280 174" stroke="#426582" stroke-width="2" marker-end="url(#end)"/>
+<text x="345" y="154" text-anchor="middle" font-size="15" fill="#16344b">GraphQL</text>
+<rect x="55" y="176" width="450" height="68" rx="10" fill="#c9ede4"/>
+<text x="280" y="203" text-anchor="middle" font-size="19" fill="#16344b">Java 进程</text>
+<text x="280" y="227" text-anchor="middle" font-size="15" fill="#16344b">Jetty、OSGi 服务与数据库模型</text>
+<path d="M170 244L140 303" stroke="#426582" stroke-width="2" marker-end="url(#end)"/>
+<path d="M390 244L420 303" stroke="#426582" stroke-width="2" marker-end="url(#end)"/>
+<text x="90" y="278" text-anchor="middle" font-size="15" fill="#16344b">管理读写</text>
+<text x="466" y="278" text-anchor="middle" font-size="15" fill="#16344b">JDBC</text>
+<rect x="10" y="305" width="260" height="68" rx="10" fill="#eadffb"/>
+<text x="140" y="332" text-anchor="middle" font-size="19" fill="#16344b">本地工作区</text>
+<text x="140" y="356" text-anchor="middle" font-size="15" fill="#16344b">内部 H2 v2 和项目文件</text>
+<rect x="290" y="305" width="260" height="68" rx="10" fill="#ffedcc"/>
+<text x="420" y="332" text-anchor="middle" font-size="19" fill="#16344b">外部数据库</text>
+<text x="420" y="356" text-anchor="middle" font-size="15" fill="#16344b">按连接访问业务数据</text>
+<text x="280" y="397" text-anchor="middle" font-size="15" fill="#16344b">内部 H2 不出现在正式版业务驱动目录</text>
+</svg>

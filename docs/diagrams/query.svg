@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="zh" viewBox="0 0 560 414" font-family="sans-serif" role="img" aria-labelledby="title">
+<title id="title">异步查询 · 提交与取结果</title>
+<defs>
+<marker id="end" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#426582"/>
+</marker>
+</defs>
+<rect width="560" height="414" rx="15" fill="#f7fafc"/>
+<text x="280" y="35" text-anchor="middle" font-size="21" fill="#16344b">异步查询 · 提交与取结果</text>
+<text x="70" y="80" text-anchor="middle" font-size="17" fill="#16344b">浏览器</text>
+<path d="M70 93V390" stroke="#9ab3c6" stroke-dasharray="5 4"/>
+<text x="210" y="80" text-anchor="middle" font-size="17" fill="#16344b">GraphQL 绑定</text>
+<path d="M210 93V390" stroke="#9ab3c6" stroke-dasharray="5 4"/>
+<text x="350" y="80" text-anchor="middle" font-size="17" fill="#16344b">SQL 服务</text>
+<path d="M350 93V390" stroke="#9ab3c6" stroke-dasharray="5 4"/>
+<text x="490" y="80" text-anchor="middle" font-size="17" fill="#16344b">会话任务</text>
+<path d="M490 93V390" stroke="#9ab3c6" stroke-dasharray="5 4"/>
+<path d="M70 121L210 121" stroke="#426582" stroke-width="2" marker-end="url(#end)"/>
+<text x="150" y="114" text-anchor="middle" font-size="14" fill="#16344b">asyncSqlExecuteQuery</text>
+<path d="M210 158L350 158" stroke="#426582" stroke-width="2" marker-end="url(#end)"/>
+<text x="280" y="151" text-anchor="middle" font-size="14" fill="#16344b">asyncExecuteQuery</text>
+<path d="M350 195L490 195" stroke="#426582" stroke-width="2" marker-end="url(#end)"/>
+<text x="420" y="188" text-anchor="middle" font-size="14" fill="#16344b">提交任务</text>
+<path d="M490 232L70 232" stroke="#426582" stroke-width="2" marker-end="url(#end)"/>
+<text x="280" y="225" text-anchor="middle" font-size="14" fill="#16344b">经服务与绑定返回任务 ID</text>
+<path d="M70 269L210 269" stroke="#426582" stroke-width="2" marker-end="url(#end)"/>
+<text x="150" y="262" text-anchor="middle" font-size="14" fill="#16344b">asyncSqlExecuteResults</text>
+<path d="M210 306L350 306" stroke="#426582" stroke-width="2" marker-end="url(#end)"/>
+<text x="280" y="299" text-anchor="middle" font-size="14" fill="#16344b">asyncGetQueryResults</text>
+<path d="M350 343L490 343" stroke="#426582" stroke-width="2" marker-end="url(#end)"/>
+<text x="420" y="336" text-anchor="middle" font-size="14" fill="#16344b">asyncTaskStatus</text>
+<path d="M490 380L70 380" stroke="#426582" stroke-width="2" marker-end="url(#end)"/>
+<text x="280" y="373" text-anchor="middle" font-size="14" fill="#16344b">任务完成后经服务与绑定返回结果</text>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="zh" viewBox="0 0 560 342" font-family="sans-serif" role="img" aria-labelledby="title">
+<title id="title">系统上下文 · 五库版</title>
+<defs>
+<marker id="end" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#426582"/>
+</marker>
+</defs>
+<rect width="560" height="342" rx="15" fill="#f7fafc"/>
+<text x="280" y="35" text-anchor="middle" font-size="21" fill="#16344b">系统上下文 · 五库版</text>
+<rect x="83" y="54" width="394" height="68" rx="10" fill="#e1f1fa"/>
+<text x="280" y="81" text-anchor="middle" font-size="19" fill="#16344b">开发人员与管理员</text>
+<text x="280" y="105" text-anchor="middle" font-size="15" fill="#16344b">浏览器内管理连接、查询数据</text>
+<path d="M280 122L280 162" stroke="#426582" stroke-width="2" marker-end="url(#end)"/>
+<text x="334" y="148" text-anchor="middle" font-size="15" fill="#16344b">GraphQL</text>
+<rect x="83" y="164" width="394" height="68" rx="10" fill="#c9ede4"/>
+<text x="280" y="191" text-anchor="middle" font-size="19" fill="#16344b">CloudBeaver CE</text>
+<text x="280" y="215" text-anchor="middle" font-size="15" fill="#16344b">维护会话、管理权限、执行 SQL</text>
+<path d="M280 232L280 267" stroke="#426582" stroke-width="2" marker-end="url(#end)"/>
+<text x="316" y="255" text-anchor="middle" font-size="15" fill="#16344b">JDBC</text>
+<rect x="10" y="268" width="540" height="68" rx="10" fill="#ffedcc"/>
+<text x="280" y="295" text-anchor="middle" font-size="19" fill="#16344b">业务数据库</text>
+<text x="280" y="319" text-anchor="middle" font-size="15" fill="#16344b">GaussDB (DWS)  /  PostgreSQL  /  MySQL  /  达梦  /  Oracle</text>
+</svg>
