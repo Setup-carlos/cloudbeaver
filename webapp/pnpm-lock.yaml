@@ -6743,6 +6743,76 @@ importers:
         specifier: '>=5.1.2 <6'
         version: 5.1.2(@types/node@24.19.4)(happy-dom@21.0.4)(msw@3.0.10(@types/node@24.19.4)(graphql@16.15.0)(supports-color@11.0.0)(typescript@5.9.3)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.1)(jiti@2.7.0)(less@4.9.1(supports-color@11.0.0))(sass@1.109.0)(stylus@0.62.0(supports-color@11.0.0))(terser@5.51.4)(yaml@2.9.1)))(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.1)(jiti@2.7.0)(less@4.9.1(supports-color@11.0.0))(sass@1.109.0)(stylus@0.62.0(supports-color@11.0.0))(terser@5.51.4)(yaml@2.9.1))
 
+  packages/plugin-object-groups:
+    dependencies:
+      '@cloudbeaver/core-data-context':
+        specifier: workspace:*
+        version: link:../core-data-context
+      '@cloudbeaver/core-di':
+        specifier: workspace:*
+        version: link:../core-di
+      '@cloudbeaver/core-dialogs':
+        specifier: workspace:*
+        version: link:../core-dialogs
+      '@cloudbeaver/core-navigation-tree':
+        specifier: workspace:*
+        version: link:../core-navigation-tree
+      '@cloudbeaver/core-view':
+        specifier: workspace:*
+        version: link:../core-view
+      mobx:
+        specifier: ^6
+        version: 6.16.1
+      mobx-react-lite:
+        specifier: ^4
+        version: 4.1.1(mobx@6.16.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19
+        version: 19.3.1
+      react-dom:
+        specifier: ^19
+        version: 19.3.1(react@19.3.1)
+      tslib:
+        specifier: ^2
+        version: 2.9.1
+    devDependencies:
+      '@cloudbeaver/core-cli':
+        specifier: workspace:*
+        version: link:../core-cli
+      '@cloudbeaver/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@dbeaver/cli':
+        specifier: workspace:*
+        version: link:../../common-typescript/@dbeaver/cli
+      '@dbeaver/react-tests':
+        specifier: workspace:*
+        version: link:../../common-react/@dbeaver/react-tests
+      '@types/react':
+        specifier: ^19
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.3.0(@types/react@19.3.3)
+      '@wroud/vite-plugin-asset-resolver':
+        specifier: ^0.3.1
+        version: 0.3.1(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.1)(jiti@2.7.0)(less@4.9.1(supports-color@11.0.0))(sass@1.109.0)(stylus@0.62.0(supports-color@11.0.0))(terser@5.51.4)(yaml@2.9.1))
+      rimraf:
+        specifier: ^6
+        version: 6.1.4
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      typescript-plugin-css-modules:
+        specifier: ^5
+        version: 5.3.1(supports-color@11.0.0)(typescript@5.9.3)
+      vite:
+        specifier: ^8
+        version: 8.4.2(@types/node@24.19.4)(esbuild@0.28.1)(jiti@2.7.0)(less@4.9.1(supports-color@11.0.0))(sass@1.109.0)(stylus@0.62.0(supports-color@11.0.0))(terser@5.51.4)(yaml@2.9.1)
+      vitest:
+        specifier: '>=5.1.2 <6'
+        version: 5.1.2(@types/node@24.19.4)(happy-dom@21.0.4)(msw@3.0.10(@types/node@24.19.4)(graphql@16.15.0)(supports-color@11.0.0)(typescript@5.9.3)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.1)(jiti@2.7.0)(less@4.9.1(supports-color@11.0.0))(sass@1.109.0)(stylus@0.62.0(supports-color@11.0.0))(terser@5.51.4)(yaml@2.9.1)))(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.1)(jiti@2.7.0)(less@4.9.1(supports-color@11.0.0))(sass@1.109.0)(stylus@0.62.0(supports-color@11.0.0))(terser@5.51.4)(yaml@2.9.1))
+
   packages/plugin-object-viewer:
     dependencies:
       '@cloudbeaver/core-blocks':

@@ -1,0 +1,319 @@
+/*
+ * CloudBeaver - Cloud Database Manager
+ * Copyright (C) 2020-2026 DBeaver Corp and others
+ *
+ * Licensed under the Apache License, Version 2.0.
+ * you may not use this file except in compliance with the License.
+ */
+.prototype,
+.manager {
+  * {
+    box-sizing: border-box;
+  }
+  & {
+    margin: 0;
+    background: #f3f6fa;
+    color: #24374c;
+    font:
+      14px/1.5 'Segoe UI',
+      'Microsoft YaHei',
+      sans-serif;
+  }
+  header,
+  .bar,
+  nav button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  header {
+    background: #182f48;
+    color: white;
+    padding: 13px 22px;
+  }
+  header b {
+    font-size: 18px;
+  }
+  header small {
+    margin-left: auto;
+    color: #c1d6ea;
+  }
+  .layout,
+  .workspace {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+  }
+  .layout {
+    min-height: calc(100vh - 53px);
+  }
+  aside,
+  nav {
+    padding: 14px;
+    background: #f3f6fa;
+    border-right: 1px solid #dbe3ec;
+  }
+  aside p,
+  small {
+    color: #516782;
+    font-size: 12px;
+  }
+  aside strong {
+    display: block;
+    margin: 14px 8px;
+  }
+  .folder {
+    position: relative;
+  }
+  button,
+  select,
+  input {
+    font: inherit;
+    color: inherit;
+    border: 1px solid #c8d3df;
+    background: white;
+    border-radius: 5px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  input[type='search'] {
+    cursor: text;
+    width: 184px;
+  }
+  input[type='checkbox'] {
+    accent-color: #1261ac;
+    width: 15px;
+    height: 15px;
+    vertical-align: middle;
+  }
+  aside button,
+  nav button {
+    background: transparent;
+    border-color: transparent;
+    width: 100%;
+    text-align: left;
+    margin: 2px 0;
+    justify-content: space-between;
+  }
+  button:hover:not(:disabled),
+  button[aria-pressed='true'],
+  tr[aria-selected='true'] {
+    color: #104d87;
+    background: #e0efff;
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  button.primary {
+    background: #1261ac;
+    color: white;
+    border-color: #1261ac;
+  }
+  button.primary:hover:not(:disabled) {
+    color: white;
+    background: #09467e;
+  }
+  .menu,
+  dialog {
+    background: white;
+    box-shadow: 0 6px 28px #162f4c33;
+    border: 1px solid #d7e0ea;
+    border-radius: 7px;
+  }
+  .menu {
+    position: absolute;
+    left: 44px;
+    top: 32px;
+    z-index: 1;
+  }
+  article {
+    background: white;
+    min-width: 0;
+  }
+  .bar {
+    padding: 10px 0;
+  }
+  article > .bar {
+    padding: 14px 22px;
+    border-bottom: 1px solid #dbe3ec;
+    justify-content: space-between;
+  }
+  h2,
+  h3 {
+    font-size: 17px;
+    margin: 0;
+  }
+  h3 {
+    font-size: 14px;
+    margin: 6px 8px 12px;
+  }
+  ol {
+    margin: 0;
+    padding: 12px 56px;
+    color: #748399;
+  }
+  li {
+    padding: 6px;
+    border-bottom: 1px solid #edf1f5;
+  }
+  code {
+    color: #17446d;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  nav {
+    background: #fafbfd;
+  }
+  .tree {
+    max-height: 50vh;
+    overflow: auto;
+  }
+  .tree button {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .tree span:first-child {
+    overflow-wrap: anywhere;
+  }
+  .actions {
+    margin-top: 12px;
+    border-top: 1px solid #dae1e9;
+    padding-top: 8px;
+  }
+  .actions button {
+    color: #15599a;
+  }
+  .edit {
+    width: 460px;
+    overflow-wrap: anywhere;
+  }
+  .edit button {
+    background: white;
+    border-color: #ccd5e1;
+    width: auto;
+  }
+  .edit input {
+    max-width: 100%;
+    cursor: text;
+  }
+  [role='alert'] {
+    color: #ad2929;
+  }
+  footer select {
+    max-width: 260px;
+  }
+  .list {
+    padding: 6px 20px;
+    overflow: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 13px;
+  }
+  th,
+  td {
+    padding: 7px;
+    border-bottom: 1px solid #e3eaf1;
+  }
+  th {
+    background: #f2f6fb;
+    color: #52677e;
+  }
+  footer {
+    border-top: 1px solid #dbe3ec;
+  }
+  output {
+    color: #096c59;
+  }
+  dialog {
+    width: 690px;
+    max-width: 95vw;
+    color: inherit;
+    padding: 22px;
+  }
+  dialog::backdrop {
+    background: #15273d66;
+  }
+  dialog .bar {
+    justify-content: flex-end;
+  }
+  .scroll {
+    max-height: 48vh;
+    overflow: auto;
+  }
+  @media (max-width: 1050px) {
+    .layout,
+    .workspace {
+      grid-template-columns: 150px minmax(0, 1fr);
+    }
+    aside,
+    nav {
+      padding: 6px;
+    }
+    .tree {
+      max-height: 50vh;
+      overflow: auto;
+    }
+    .tree button {
+      flex-wrap: nowrap;
+      gap: 4px;
+    }
+    .tree span:first-child {
+      overflow-wrap: anywhere;
+    }
+    .actions {
+      margin-top: 12px;
+      border-top: 1px solid #dae1e9;
+      padding-top: 8px;
+    }
+    .actions button {
+      color: #15599a;
+    }
+    .edit {
+      width: 460px;
+      overflow-wrap: anywhere;
+    }
+    .edit button {
+      background: white;
+      border-color: #ccd5e1;
+      width: auto;
+    }
+    .edit input {
+      max-width: 100%;
+      cursor: text;
+    }
+    [role='alert'] {
+      color: #ad2929;
+    }
+    footer select {
+      max-width: 260px;
+    }
+    .list {
+      padding: 6px 10px;
+    }
+  }
+  @media (max-width: 760px) {
+    .layout,
+    .workspace {
+      display: block;
+    }
+    aside button,
+    nav button,
+    .folder {
+      width: auto;
+      display: inline-flex;
+    }
+    aside p,
+    aside strong,
+    aside h3,
+    nav h3 {
+      display: none;
+    }
+    .menu {
+      min-width: 130px;
+    }
+  }
+}
