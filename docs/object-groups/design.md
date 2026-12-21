@@ -1,6 +1,6 @@
 # REQ-004 · 函数与存储过程业务分组技术设计
 
-2026-12-21 · 方案提案，未实施 · [需求规格与验收](requirements.md) · [ADR-0003](../decisions/0003-object-groups.md) · [当前系统架构](../architecture.md)
+2026-12-21 · ADR-0003 已采纳，待 PoC-02 真实库验证后实施 · [需求规格与验收](requirements.md) · [ADR-0003](../decisions/0003-object-groups.md) · [当前系统架构](../architecture.md)
 
 ## 1. 建议方案
 
@@ -8,7 +8,7 @@
 
 **分组只是对象引用的另一种组织方式。** 保留原生导航树及对象 ID。分组中的叶子节点指向原对象，打开定义等操作仍由现有对象处理器执行。分组增删改只写内部管理存储，业务库不建分组表、不建包、不复制函数定义。
 
-下文以个人持久化、同一 Schema 混合两类对象、单一主组为设计假设。三项均需在实现前确认，详见[待决事项](requirements.md#6-评审需要决定的事项)。
+下文采用个人持久化、同一 Schema 混合两类对象、单一主组口径（已于 2026-12-21 采纳，见[决策记录](requirements.md#6-评审决策记录已于-2026-12-21-确认)与 [ADR-0003](../decisions/0003-object-groups.md)）。
 
 ## 2. 现有能力与新增职责
 
@@ -19,7 +19,7 @@
 | 对象定义 | [元数据契约](../../server/bundles/io.cloudbeaver.service.metadata/schema/service.metadata.graphqls) 提供 `metadataGetNodeDDL` 和扩展定义接口 | 验证两种驱动对函数、过程和重载的定义完整性，新增受控批量读取及文件组织 |
 | 脚本导出 | [ScriptExportService](../../webapp/packages/plugin-script-export/src/ScriptExportService.ts) 提供脚本导出对话框入口 | 复用可用交互，补充递归、清单、重名处理和失败重试 |
 | SQL 解析 | [SQL 契约](../../server/bundles/io.cloudbeaver.server/schema/service.sql.graphqls) 的 `sqlParseScript` 返回语句起止位置 | 单独评估过程语言解析能力和隔离编译，不用分句结果代替验证 |
-| 管理存储 | [内部库初始化](../../server/bundles/io.cloudbeaver.service.security/src/io/cloudbeaver/service/security/db/CBDatabase.java)、[现有建库与迁移脚本](../../server/bundles/io.cloudbeaver.service.security/db) | 通过现有存储边界管理表结构、事务和升级。禁止插件直接打开工作区 H2 文件 |
+| 管理存储 | [内部库初始化](../../server/bundles/io.cloudbeaver.service.security/src/io/cloudbeaver/service/security/db/CBDatabase.java)、[现有建库与迁移脚本](../../server/bundles/io.cloudbeaver.service.security/db) | 通过现有 `CBDatabase` 连接池以独立 `MODULE_ID = 'CB_OBJGRP'`（受 `CB_SCHEMA_INFO.MODULE_ID VARCHAR(10)` 限制）和专属 `SQLSchemaVersionManager` 严格按 `WHERE MODULE_ID = ?` 管理迁移，不复用 `CBSchemaVersionManager`，不耦合 `CB_CE` 版本号；禁止插件直接打开工作区 H2 文件 |
 
 上述接口是复用候选。尚未验证 CE 是否有可直接插入任意 Schema 虚拟子节点的公共扩展点，也未确认两个驱动的所有过程语言都能取到完整 DDL。
 
