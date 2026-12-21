@@ -1,0 +1,12 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Vendor: DBeaver Corp
+Bundle-Name: Cloudbeaver Web Service - Object Groups
+Bundle-SymbolicName: io.cloudbeaver.service.objectgroups;singleton:=true
+Bundle-Version: 1.0.0.qualifier
+Bundle-Release-Date: 20270104
+Bundle-RequiredExecutionEnvironment: JavaSE-25
+Bundle-ActivationPolicy: lazy
+Require-Bundle: io.cloudbeaver.server
+Export-Package: io.cloudbeaver.service.objectgroups.db
+Automatic-Module-Name: io.cloudbeaver.service.objectgroups
