@@ -53,7 +53,7 @@ GaussDB 的上游模型分别提供函数和过程目录，PostgreSQL 在导航�
 
 建议分组作用域由当前用户、项目、连接、数据库及 Schema 共同确定。用户从服务端会话取得。混合分组时，对象类型属于成员标识，不属于分组范围。跨连接、跨 Schema 移动首版不开放。
 
-对象键使用结构化字段组合：对象类型、原始对象名、按声明顺序排列的输入参数类型。保留引号标识符的大小写，必要时带类型所属 Schema，区分数组和自定义类型。通过驱动确认 IN、INOUT、VARIADIC 和 OUT 的签名规则，不按显示名拆字符串。示例中的 `fn_price(integer)` 与 `fn_price(numeric)` 是两个成员。
+对象键使用结构化字段组合：包名（无包为空）、对象类型（`prokind`）、原始对象名、以及**仅从 `proargtypes` 按声明顺序解析**的输入参数类型（经 `pg_type` + `pg_namespace` 规范化为带 Schema 的类型名，保留引号标识符的大小写，区分数组和自定义类型）。**不得直接使用 `pg_get_function_identity_arguments(oid)`**：PoC-02 实测 openGauss 6.0.3 下该返回值包含参数名和 `OUT` 参数，与原生 PostgreSQL 口径不一致且改参数名会导致断绑。纯 `IN` 函数出现 `proallargtypes` / `proargmodes` 为 `NULL` 时按全 `IN` 处理。通过驱动继续确认 `INOUT`、`VARIADIC` 和 `OUT` 的签名边界。示例中的 `fn_price(integer)` 与 `fn_price(numeric)` 是两个成员。
 
 原生 OID 或导航节点路径只能辅助定位。遇到改名、签名变化、对象重建或多个候选时提示核对；不依据同名自动恢复旧绑定。切换连接目标后重新确认作用域。元数据不完整、暂时断连或权限不足不触发自动清理。
 

@@ -45,7 +45,21 @@ java -cp server/drivers/h2_v2/lib/h2-legacy-2.jar docs/object-groups/RoutineGrou
 
 openGauss 单 Schema 的普通函数元数据读取及前缀规则模拟成功。PoC-01 的隔离 H2 写入测试与本轮只读查询是独立实验，不代表产品已完成端到端分组功能。
 
-后续优先验证右键菜单和独立分组管理器；候选对象类型应解析成带 Schema 的规范类型标识，并在授权的独立测试库补充真实重载、INOUT、存储过程、包和对象重建场景。原生 PostgreSQL 与华为 DWS 的兼容性、实际鉴权、存储迁移和产品构建仍待验收。ADR-0003 保持提案状态。
+### PoC-02 补测（2026-12-21 · 只读清单 1～7 节）
+
+使用 [poc02-validation.sql](poc02-validation.sql) 在同一 **openGauss 6.0.3 (ARM64)** 测试环境复测单个授权 Schema（以下结论已脱敏，不含库名、账号、Schema 名、真实函数名与 OID）：
+
+| 章节 | 观察结果 | 设计影响 / 边界 |
+|---|---|---|
+| 第 1 节（版本/路径） | openGauss 6.0.3（ARM64），非原生 PostgreSQL、非华为 DWS | 原生 PG 与真实华为 DWS 仍待测 |
+| 第 3 节（`gs_package` / 参数模式） | `LEFT JOIN pg_catalog.gs_package` 正常无报错；11 个 `plpgsql` 函数，`propackageid = 0`；10 个 `proargmodes::text = '{i,i,i,o,o}'`，1 个纯 `IN` 函数 `proallargtypes` 与 `proargmodes` 均为 `NULL`；显式 `::text` 全程未复现 `57P01` | 解析器必须把 `NULL` 视作全 `IN`；本样本无 `INOUT(b)` / `VARIADIC(v)` / `TABLE(t)`、存储过程(`p`)和包内例程 |
+| 第 3 节（`identity_args` 差异） | `pg_get_function_identity_arguments(p.oid)` 返回了**参数名与 `OUT` 参数**（形如 `OUT <arg> character varying`），与原生 PostgreSQL 口径不同 | **不得**直接将其作为跨环境 `object_key`；改用 `proargtypes` 仅输入类型向量按序经 `pg_type` + `pg_namespace` 规范化 |
+| 第 4 节（候选键唯一性） | 返回 **0 行** | 仅当前单 Schema 样本，未覆盖真实重载 |
+| 第 5 节（非 `pg_catalog` 类型） | 返回 **0 行** | 当前样本均为内置类型，自定义类型与跨 Schema 同名类型待测 |
+| 第 6 节（`pg_get_functiondef`） | 原 `length(pg_get_functiondef(p.oid))` 报 SQLSTATE `42883`（`function length(record) does not exist`）。改用 `::text`（6b）后成功，头部为 `(4,"CREATE OR REPLACE FUNCTION ...`，尾部为 `...$function$;\n")` | 实锤 `GaussDBProcedure.java:121` 隐患：`substring(4, len - 2)` 保留 `;\n` 后第 78 行又追加 `;\n` 造成双分号；遇 `headerlines >= 10` 或 `"` 转义（`""`）会错位/污染源码。V1.1 导出须改为结构化取列 |
+| 第 7 节（分段分布） | 按 `_` 取前两段分布为 **5 + 5 + 1 = 11**（仅函数 `f`） | 命名呈 `<domain>_<subdomain>_f_<name>`，V1.1 规则需同时支持显式多段前缀和分段提取 |
+
+后续优先在授权的独立测试环境补充 **原生 PostgreSQL** 与 **真实华为 DWS** 的同份清单验证，覆盖真实重载、`INOUT` / `VARIADIC`、存储过程、包内例程、自定义类型 Schema 和结构化读取 `pg_get_functiondef`。
 
 ## PoC-03
 

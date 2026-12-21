@@ -24,7 +24,7 @@
 | 证据 | 可确认 | 不可据此确认 |
 |---|---|---|
 | [PoC-01 实验提交 2408e397](https://github.com/Setup-carlos/cloudbeaver/commit/2408e39729e09ed93dc0f06cae622fdbf829ac3e) | 仓库 H2 2.1.214，13 项检查、三轮通过 | 产品真实鉴权、管理库迁移 |
-| [PoC-02 脱敏验收记录](https://github.com/Setup-carlos/cloudbeaver/blob/481120284714fbda74d5878316df5afa3e17d10e/docs/object-groups/poc.md) · [只读验证 SQL](poc02-validation.sql) | openGauss 6.0.3 单 Schema 函数读取、文本化参数模式、前缀分类及候选键无重复 | 真实重载、存储过程、包内例程、跨环境键、PostgreSQL 与 DWS 正式验收 |
+| [PoC-02 脱敏验收记录](poc.md#poc-02-补测2026-12-21--只读清单-17-节) · [只读验证 SQL](poc02-validation.sql) | openGauss 6.0.3 单 Schema 1～7 节全量实测：确认 `pg_get_functiondef` 返回 `record`（`42883` + 双分号/截断隐患）、`pg_get_function_identity_arguments` 含参数名与 `OUT` 参数、候选键 0 重复、5+5+1 前缀分布 | 真实重载、`INOUT`/`VARIADIC`、存储过程、包内例程、自定义类型 Schema、原生 PostgreSQL 与华为 DWS 正式验收 |
 | [PoC-03 前端原型提交 15ebb63a](https://github.com/Setup-carlos/cloudbeaver/commit/15ebb63a592659a4147f8b0033a53c85ae0916ff) | 隔离插件 `@cloudbeaver/plugin-object-groups` 交互、CE 菜单与对话框服务、动态层级、7 项 Vitest、Oxlint/Oxfmt 及 Vite 构建 | 产品 DI 生命周期挂载、真实目录识别、GraphQL 持久化与原生导航回退 |
 | [PoC-04 隔离后端提交 5ce4c133](https://github.com/Setup-carlos/cloudbeaver/commit/5ce4c13367d1c90e66c9146efbe845e958ac40d2) | 独立 H2 2.1.214 + 进程内 GraphQL Java 24.5，`seed` / `reopen` / `rollback` 连续三轮通过 | `CBDatabase` 版本迁移链、CE OSGi/HTTP、`WebSession` 真实鉴权与前端 SDK 联调 |
 
@@ -55,7 +55,8 @@
 ## 正式实施前的待决事项和风险
 
 - [x] 已确认混合分组、单一主组、个人持久化、自动规则默认口径与隔离编译判据，[ADR-0003](../decisions/0003-object-groups.md) 已更新为已采纳；管理库迁移确定为独立 `MODULE_ID = 'CB_OBJGRP'` + 专属 `SQLSchemaVersionManager`。
-- [ ] **当前等待**：使用 [poc02-validation.sql](poc02-validation.sql) 在授权测试环境分别验证 PostgreSQL 与华为 DWS 的真实重载、INOUT 参数、存储过程、类型 Schema 及 `pg_get_functiondef` 完整性（重点核对 `GaussDBProcedure.java:121` 的 `substring(4, len - 2)` 是否误截断）；排除仅靠 OID 的跨环境绑定。
+- [x] 已在 openGauss 6.0.3 完成 [poc02-validation.sql](poc02-validation.sql) 1～7 节复测（[脱敏结论](poc.md#poc-02-补测2026-12-21--只读清单-17-节)），并据此修正 `design.md` 的 `object_key` 规范（改用 `proargtypes` 规范化，禁用原始 `pg_get_function_identity_arguments`）。
+- [ ] **当前等待**：使用 [poc02-validation.sql](poc02-validation.sql) 在授权测试环境补测 **原生 PostgreSQL** 与 **真实华为 DWS**（覆盖真实重载、`INOUT`/`VARIADIC`、存储过程、包内例程、自定义类型 Schema 及 `pg_get_functiondef` 结构化读取）。
 - [ ] 确认服务端会话鉴权、撤权与对象重建行为，完成管理库迁移、备份恢复和降级验收。
 - [ ] 建立规模性能基线（100 / 1,000 / 5,000 对象），依据实测设定验收阈值。
 

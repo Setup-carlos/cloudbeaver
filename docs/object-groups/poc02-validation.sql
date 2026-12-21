@@ -117,9 +117,12 @@ LIMIT 100;
 
 -- ============================================================================
 -- 6. DDL 完整性抽样检查（核对 pg_get_functiondef 返回格式与长度）
---    背景：GaussDBProcedure.java:121 对返回值做了 substring(4, len - 2)，
---    需在真实 DWS / openGauss 上核对返回值首尾字符是否被误截断。
+--    背景：GaussDBProcedure.java:121 对返回值做了 substring(4, len - 2)。
+--    实测已确认 GaussDB / openGauss / DWS 的 pg_get_functiondef(oid) 返回 record，
+--    直接套 length() 会报 42883: function length(record) does not exist；需使用 6b。
 -- ============================================================================
+
+-- 6a. 原生 PostgreSQL（pg_get_functiondef 返回 text）
 SELECT
     p.oid AS proc_oid,
     p.proname AS routine_name,
@@ -127,6 +130,21 @@ SELECT
     length(pg_catalog.pg_get_functiondef(p.oid)) AS def_length,
     left(pg_catalog.pg_get_functiondef(p.oid), 60) AS def_head,
     right(pg_catalog.pg_get_functiondef(p.oid), 40) AS def_tail
+FROM pg_catalog.pg_proc p
+JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+WHERE n.nspname = 'public' -- 替换为目标测试 Schema
+  AND p.prokind IN ('f', 'p')
+ORDER BY p.proname
+LIMIT 20;
+
+-- 6b. GaussDB / openGauss / 华为 DWS（pg_get_functiondef 返回 record，显式 ::text 避免 42883）
+SELECT
+    p.oid AS proc_oid,
+    p.proname AS routine_name,
+    p.prokind::text AS prokind,
+    length(pg_catalog.pg_get_functiondef(p.oid)::text) AS raw_length,
+    left(pg_catalog.pg_get_functiondef(p.oid)::text, 80) AS raw_head,
+    right(pg_catalog.pg_get_functiondef(p.oid)::text, 40) AS raw_tail
 FROM pg_catalog.pg_proc p
 JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname = 'public' -- 替换为目标测试 Schema
