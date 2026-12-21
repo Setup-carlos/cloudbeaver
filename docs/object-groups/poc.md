@@ -46,3 +46,94 @@ java -cp server/drivers/h2_v2/lib/h2-legacy-2.jar docs/object-groups/RoutineGrou
 openGauss 单 Schema 的普通函数元数据读取及前缀规则模拟成功。PoC-01 的隔离 H2 写入测试与本轮只读查询是独立实验，不代表产品已完成端到端分组功能。
 
 后续优先验证右键菜单和独立分组管理器；候选对象类型应解析成带 Schema 的规范类型标识，并在授权的独立测试库补充真实重载、INOUT、存储过程、包和对象重建场景。原生 PostgreSQL 与华为 DWS 的兼容性、实际鉴权、存储迁移和产品构建仍待验收。ADR-0003 保持提案状态。
+
+## PoC-03
+
+2026-12-21 · [整体路线](roadmap.md) · 实验分支 `poc/req-004-routine-groups`（实现提交 [`15ebb63a5`](https://github.com/Setup-carlos/cloudbeaver/commit/15ebb63a592659a4147f8b0033a53c85ae0916ff)），未加入默认 CE 产品组合。
+
+### 交互范围
+
+[隔离插件](../../webapp/packages/plugin-object-groups/src/module.ts)使用工作区已有 React、Vite 和 Vitest。只模拟 public 下的函数和存储过程目录，不导入 CE 产品模块，不请求 GraphQL 或连接数据库。临时采用动态层级、混合计数、单一归属和内存状态，关闭管理器保留已确认变更，刷新清空。前缀按大小写逐字匹配，切换筛选清空选择。样本行号仅用于本次合成数据区分重载。未实现正式规则，演示页未接入持久化接口，ADR-0003 仍待评审。
+
+从 `webapp/` 使用前端 CI 指定的 Node 和项目锁定的 pnpm，运行下列命令。右键“函数”选择“筛选并分组”，输入 `fn_customer_`，勾选本页并在第二页加选两项，选择目标后预览。
+
+```sh
+pnpm --filter @cloudbeaver/plugin-object-groups demo
+```
+
+### 首轮独立页面实测结果
+
+| 项目 | 结果 |
+|---|---|
+| 浏览器右键与取消 | 100 项中命中 18 项，跨页选择 10 + 2 项。预览移到订单管理后取消，订单组仍为 12，未分组仍为 68，保留选择 12 项 |
+| 确认与重复预览 | 改选客户管理 / 基础信息并确认，子组 0 → 12，父组 20 → 32，未分组 68 → 56，订单管理 12，总数 100。全选 18 项再次预览，待移动 6，已在目标组 12 |
+| 筛选和退出 | 取消后改前缀为 `fn_customer_get`，命中 2，已选 0。关闭后模拟目录仍列出 80 个函数、20 个存储过程 |
+
+### CE 服务接入与复验
+
+[演示入口](../../webapp/packages/plugin-object-groups/src/main.tsx)在隔离页面构造 CE 的 DataContext、MenuService 和 CommonDialogService，直接调用 [ObjectGroupsBootstrap.register](../../webapp/packages/plugin-object-groups/src/ObjectGroupsBootstrap.ts)。仅为两个合成目录 URI 提供菜单，拒绝多选上下文。弹出菜单和对话框容器由演示页面渲染。插件另有 module.ts 注册声明，尚未在 CE 产品的 DI 生命周期中加载。点击页头开关可隐藏实验入口并关闭管理器，已确认归属保留到页面刷新。生产应用无须部署或迁移。
+
+| 检查 | 实测结果 |
+|---|---|
+| 右键与跨页 | 浏览器右键函数目录，按前缀命中 18 项，选中 10 + 2 项，确认移入基础信息。总数 100，客户管理含子组 32，基础信息 12，订单管理 12，未分组 56 |
+| 重载和取消 | 只选 integer 重载，取消后基础信息仍为 0。再次预览并确认，integer 移入基础信息，varchar 仍未分组。见[预览截图](../evidence/PoC-03/preview.png)，首次捕获超时，重试成功 |
+| 关闭和重新启用 | 关闭管理器恢复 80 个函数。禁用原型后分组入口消失，切到存储过程显示 20 项。重新启用后已选 0，分组计数保留 |
+| 包级检查 | 冻结锁文件安装、TypeScript 编译、Oxlint、Oxfmt、7 项 Vitest、独立 Vite 构建均通过。浏览器运行编译后的入口，直接打包 TS 源码时装饰器未转译 |
+| 依赖校验 | 包级校验报两项额外开发依赖。校验器只扫描 src，[vite.demo.ts](../../webapp/packages/plugin-object-groups/vite.demo.ts) 使用 vite 和 @wroud/vite-plugin-asset-resolver 解析跨包 CSS，保留两项。全仓校验也发现其他包问题，已撤销工具对无关清单的自动修改 |
+
+从 webapp/ 复验。demo 命令先编译再在本机 5194 端口预览，已有服务时可直接访问。
+
+```sh
+pnpm --filter @cloudbeaver/plugin-object-groups demo:build
+pnpm --filter @cloudbeaver/plugin-object-groups lint
+pnpm --filter @cloudbeaver/plugin-object-groups test
+pnpm --filter @cloudbeaver/plugin-object-groups exec oxfmt --check src index.html package.json tsconfig.json vite.demo.ts
+pnpm --filter @cloudbeaver/plugin-object-groups validate-dependencies
+```
+
+### 动态分组复验
+
+2026-12-21 · [分组树](../../webapp/packages/plugin-object-groups/src/GroupTree.tsx) · [层级逻辑](../../webapp/packages/plugin-object-groups/src/groups.ts) · [单元测试](../../webapp/packages/plugin-object-groups/src/groups.test.ts)
+
+- 在管理器点“新建分组”，选中具体组后可新建子组、重命名或解散。新建时若已有勾选则保留选择并切换目标，仍需单独预览并确认移动。组名去首尾空白后按同级精确比较，拒绝空名、斜杠和系统组名。重命名按稳定 ID 更新，目标和列表展示完整路径。
+- 浏览器建立“交易 / 清算 / 日终”，把顶层改为“交易中心”，后代路径随之更新。取消首次解散后给清算加入一个重载函数，再次打开显示 1 个直属对象和 1 个直接子组。确认后该函数归属交易中心，子组变成“交易中心 / 日终”。总数 100，未分组 67。
+- 另建同名顶层“日终”后，解散交易中心时显示冲突组名并禁用确认。取消并重新打开管理器，层级和成员保留。解散默认目标“基础信息”再重开，目标恢复为未分组。解散预览截图两次超时，本轮证据为浏览器读取的控件状态和页面文本。
+- 本轮覆盖 AC-03 的建组、改名和解散部分。未开放手动移动整组、拖拽或规则，不能据此认定完整 AC-03 已通过。
+
+### CE 扩展点静态核对
+
+[现有注册](../../webapp/packages/plugin-navigation-tree-filters/src/NavigationTreeFiltersBootstrap.ts)用 MenuService.addCreator 读取 DATA_CONTEXT_NAV_NODE，[getNodesFromContext](../../webapp/packages/core-navigation-tree/src/NodesManager/getNodesFromContext.ts)合并多选与右键对象，[CommonDialogService.open](../../webapp/packages/core-dialogs/src/CommonDialog/CommonDialogService.ts)接收组件、载荷和可选配置。后续接入时需单独验证目录识别和权限。
+
+[NavTreeResource](../../webapp/packages/core-navigation-tree/src/NodesManager/NavTreeResource.ts)以服务端 URI 和分页结果维护子节点。[IObjectNavNodeProvider](../../webapp/packages/core-navigation-tree/src/NodesManager/extensions/IObjectNavNodeProvider.ts)提供活动节点上下文。此次未发现可安全向任意 Schema 添加虚拟子节点的公共接口，保留管理器内分组树。未改 CE 导航、产品组合或运行环境，未执行 CE 整体构建与真实实例回归。停止本地 Vite 即可退出实验。
+
+## PoC-04
+
+2026-12-21 · 隔离后端实验通过（提交 [`5ce4c1336`](https://github.com/Setup-carlos/cloudbeaver/commit/5ce4c13367d1c90e66c9146efbe845e958ac40d2)），产品接入待验证。与 PoC-03 的浏览器演示独立运行。
+
+### 复现与边界
+
+在仓库根目录使用 PowerShell 7、JDK 25 和已构建的本地 CE 分发目录运行 [verify.ps1](poc04/verify.ps1)。脚本读取仓库 H2 2.1.214、CE 自带 GraphQL Java 24.5 及注解依赖。每轮在系统临时目录创建独立样本并清理，不从外部接收数据库 URL、凭据或工作区位置。
+
+```powershell
+& ./docs/object-groups/poc04/verify.ps1
+```
+
+[验证程序](poc04/Verify.java)使用 GraphQL Java 直接执行[实验契约](poc04/groups.graphqls)，不监听 HTTP。[存储实现](poc04/GroupStore.java)从进程内合成会话取得用户、项目、连接、数据库、Schema 和可见对象集合，查询实验库活跃用户及对应范围。GraphQL 参数不能指定身份。实验库预置两个用户及各自作用域。真实 WebSession、实时元数据授权和跨环境对象标识尚未验证。
+
+### 连续三轮结果
+
+每轮启动三个独立 JVM，以下三个阶段均通过。原 PoC-01 也单独复跑通过。
+
+| 阶段 | 实测操作与结果 |
+|---|---|
+| seed | 以 T_ 为表前缀，在新库执行[管理库基础脚本](../../server/bundles/io.cloudbeaver.service.security/db/cb_schema_create.sql)和[增量脚本](poc04/groups.sql)。另在含两名合成用户的文件库关闭连接后备份，执行增量脚本。拒绝无会话查询，通过 GraphQL 建组并分配两项重载和一个过程，重命名父组 |
+| reopen | 第二个 JVM 重跑增量脚本，原用户、4 个组、3 项归属、父子 ID 与版本 5 保留。用户隔离、撤权隐藏、非法父组、同级重名、根组保护、部分无权的新建并移入、提升重名和旧版本均按预期拒绝，操作前后数据与版本一致。解散中间组和顶层组后成员按层级提升。两个写入者同时提交版本 8，只有一个成功，最终版本 9。重复 ID 仅一条归属 |
+| rollback | 第三个 JVM 将迁移前备份复制到另一个文件并打开，两个用户均保留且无新增分组表。该方式会丢弃备份之后的变更，未执行生产恢复或产品版本降级 |
+
+同名父子组的提升曾触发 H2 23505。待解散的父组尚占用同级名称，现于同一事务中临时改成用户不可创建的斜杠前缀名称，再提升成员和子组，最后移除父组。新增回归验证同名子组可提升，真实同级冲突仍触发整笔回滚。实验以隐藏根组表示顶层，归入根组的成员在列表中按未分组处理。
+
+### 未覆盖
+
+- SQL 脚本只验证独立 H2 的新增表和重复执行，未注册到 CBDatabase 的版本迁移链，也未覆盖部分 DDL 失败恢复、管理库其他方言或生产数据规模。
+- 实验直接调用内存中的 GraphQL 引擎，错误只用于断言，不对外发布。未接 CE OSGi、HTTP、真实登录、项目权限或浏览器 SDK。正式接口还需处理错误脱敏、确认令牌、对象重建与名称规则一致性。
+- 实验文件只用于该次验证。关闭浏览器管理器保留内存状态，刷新页面仍会重置。
