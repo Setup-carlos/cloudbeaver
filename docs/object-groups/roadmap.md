@@ -12,8 +12,8 @@
 | PoC-02 | 部分验证通过 | 真实例程元数据、重载及前缀分类 | 两种目标库分别通过；openGauss 样本单列 |
 | PoC-03 | 隔离插件已验证 | 右键入口、分组管理器、前缀预览、多选移动原型 | 使用合成数据验证交互，关闭原型不影响原生导航；另行验证虚拟节点扩展点 |
 | PoC-04 | [隔离验证通过](poc.md#poc-04) · 进行中 | GraphQL、服务端身份和权限、内部管理库存储与迁移 | 真实会话鉴权、持久化、冲突、回退及端到端测试 |
-| V1.0 | 待开发 | 基础分组、层级、筛选、移动、重命名、解散 | AC-01、02 的分组部分、03、05、08、09 |
-| V1.1 | 待开发 | 自动规则、规则应用及批量导出 | AC-02 的导出部分、04、06 |
+| V1.0 | 骨架与隔离联调通过 | 基础分组、层级、筛选、移动、重命名、解散 | AC-01、02 的分组部分、03、05、08、09（待真实库端到端回归） |
+| V1.1 | 核心引擎已落地（待接 GraphQL/UI） | 自动规则、规则应用及批量导出 | AC-02 的导出部分、04、06 |
 | V1.2 | 待开发 | 静态语法检查及结果报告 | AC-07 中静态检查部分 |
 | V1.3 | 待开发 | 依赖检查与受控隔离库编译 | AC-07 中依赖与隔离编译部分 |
 
@@ -51,7 +51,10 @@
 - [x] 在独立 CE 测试工作区（端口 `18978`，未连接在用工作区）接入 `io.cloudbeaver.service.objectgroups`：6 个 GraphQL 操作已注册、未登录与匿名关闭均被拒绝、`e2e_admin` 与 `e2e_user2` 真实 `WebSession` 登录通过、实时触发 `CB_OBJGRP = 1` 建表且 `CB_CE = 34` 未受影响、前端产物 `assets/core-jSHWZcT-.js` 含 `objectGroupsList`。
 - [x] 已修复审查与联调发现的 3 处缺陷：`cb_objgrp_create.sql` 补齐 `ON DELETE CASCADE`（避免删 `CB_USER`/作用域触发 `23503`）、`WebServiceObjectGroups.listRoutines` 补齐 `requireOwnerId` 校验、`ObjectGroupsSchemaVersionManager` 改用 `WeakHashMap` 按 `CBDatabase` 实例跟踪迁移状态；新增 `RoutineKeyResolverTest` 与 `ObjectGroupsStoreTest`（9/9 通过）。
 - [x] 已提交隔离实验 [`5ce4c1336`](https://github.com/Setup-carlos/cloudbeaver/commit/5ce4c13367d1c90e66c9146efbe845e958ac40d2) 与 V1.0 骨架提交 `12bf55849`、`5995fa16a`、`0d2b91466`。
-- [ ] 连接真实 PostgreSQL / GaussDB / DWS 实例验证浏览器内右键打开、例程清单读取、跨作用域隔离、冲突提示与完整回归。
+- [x] V1.0 体验收尾：前端 `isSupportedObjectGroupDriver` 驱动过滤（接入 `ConnectionInfoResource`）、`RemoteManager` 刷新保留树与列表不卸载；`dissolve` 保留 PoC-04 越权拒绝语义不变；`plugin-object-groups` Vitest 13/13 与 `product-default` bundle（19.54s）通过。
+- [x] V1.1 最小核心引擎：新增 `CB_OBJGRP` v1→v2 增量迁移（`cb_objgrp_update_2.sql`）、`RoutineRulesEngine`（大小写敏感前缀 + 1-based 分隔符取段 + `MANUAL`/`EXCLUDED` 锁定保护）、`RoutineExportBuilder`（PG `text` 与 openGauss `record::text` 尾分号归一化、安全路径、重载 SHA-256 去重、单对象失败隔离与 `manifest.json` ZIP/合并 SQL），4 套后端单测 **14/14 通过**。
+- [ ] V1.1 GraphQL 接口与前端规则/导出界面接线；`zh.ts` 迁移至 `LocaleService`（Lingui）。
+- [ ] 连接真实 PostgreSQL / GaussDB / DWS 实例验证浏览器内右键打开、例程列表读取、跨作用域隔离、冲突提示与完整回归（当前环境未配置测试库环境变量）。
 - [ ] 在可联网或完整 p2 缓存的 CI 环境执行全量 Tycho 打包与 `CEServerTestSuite`（本机离线遇到 `io.cloudbeaver.slf4j` 与 `surefire:3.5.0` 阻塞）。
 
 ## 正式实施前的待决事项和风险

@@ -105,12 +105,72 @@ public class ObjectGroupsStoreTest {
         ObjectGroupsSchemaVersionManager manager = new ObjectGroupsSchemaVersionManager();
         try (Connection c = openPrefixedConnection()) {
             Assertions.assertEquals(-1, manager.getCurrentSchemaVersion(null, c, null));
-            manager.updateCurrentSchemaVersion(null, c, "", 1);
-            Assertions.assertEquals(1, manager.getCurrentSchemaVersion(null, c, null));
+            manager.updateCurrentSchemaVersion(null, c, "", ObjectGroupsSchemaVersionManager.CURRENT_VERSION);
+            Assertions.assertEquals(ObjectGroupsSchemaVersionManager.CURRENT_VERSION, manager.getCurrentSchemaVersion(null, c, null));
             try (Statement st = c.createStatement();
                  ResultSet rs = st.executeQuery("SELECT VERSION FROM T_CB_SCHEMA_INFO WHERE MODULE_ID = 'CB_CE'")) {
                 Assertions.assertTrue(rs.next());
                 Assertions.assertEquals(34, rs.getInt(1));
+            }
+        }
+    }
+
+    @Test
+    public void v1ToV2MigrationUpgradesMemberTableAndCreatesRuleTableIdempotently() throws Exception {
+        Path v1Dir = Files.createTempDirectory("cb-objgrp-v1-");
+        String v1Url = "jdbc:h2:" + v1Dir.resolve("v1").toAbsolutePath();
+        try (Connection c = DriverManager.getConnection(v1Url, "sa", "");
+             Statement st = c.createStatement()) {
+            st.execute("CREATE TABLE T_CB_SCHEMA_INFO (MODULE_ID VARCHAR(10) NOT NULL, VERSION INTEGER NOT NULL, UPDATE_TIME TIMESTAMP NOT NULL)");
+            st.execute("INSERT INTO T_CB_SCHEMA_INFO VALUES ('CB_CE', 34, CURRENT_TIMESTAMP)");
+            st.execute("INSERT INTO T_CB_SCHEMA_INFO VALUES ('CB_OBJGRP', 1, CURRENT_TIMESTAMP)");
+            st.execute("CREATE TABLE T_CB_USER (USER_ID VARCHAR(128) PRIMARY KEY, IS_ACTIVE CHAR(1) NOT NULL)");
+            st.execute("INSERT INTO T_CB_USER VALUES ('u1', 'Y')");
+            st.execute("""
+                CREATE TABLE T_CB_GROUP_SCOPE (
+                    SCOPE_ID VARCHAR(64) PRIMARY KEY, OWNER_ID VARCHAR(128) NOT NULL,
+                    PROJECT_ID VARCHAR(128) NOT NULL, CONNECTION_ID VARCHAR(128) NOT NULL,
+                    CATALOG_NAME VARCHAR(128) NOT NULL, SCHEMA_NAME VARCHAR(128) NOT NULL,
+                    REVISION INTEGER DEFAULT 0 NOT NULL
+                )
+                """);
+            st.execute("CREATE TABLE T_CB_OBJECT_GROUP (SCOPE_ID VARCHAR(64) NOT NULL, GROUP_ID VARCHAR(64) NOT NULL, PARENT_ID VARCHAR(64) NOT NULL, NAME VARCHAR(128) NOT NULL, PRIMARY KEY (SCOPE_ID, GROUP_ID))");
+            st.execute("CREATE TABLE T_CB_OBJECT_GROUP_MEMBER (SCOPE_ID VARCHAR(64) NOT NULL, OBJECT_ID VARCHAR(1024) NOT NULL, GROUP_ID VARCHAR(64) NOT NULL, PRIMARY KEY (SCOPE_ID, OBJECT_ID))");
+            st.execute("INSERT INTO T_CB_GROUP_SCOPE VALUES ('s1', 'u1', 'p1', 'c1', 'db', 'public', 1)");
+            st.execute("INSERT INTO T_CB_OBJECT_GROUP VALUES ('s1', 'root', 'root', '/')");
+            st.execute("INSERT INTO T_CB_OBJECT_GROUP VALUES ('s1', 'g1', 'root', 'legacy')");
+            st.execute("INSERT INTO T_CB_OBJECT_GROUP_MEMBER VALUES ('s1', '" + FN_INT + "', 'g1')");
+
+            String updateSql;
+            try (InputStream in = ObjectGroupsSchemaVersionManager.class.getClassLoader()
+                .getResourceAsStream("db/cb_objgrp_update_2.sql")) {
+                Assertions.assertNotNull(in, "db/cb_objgrp_update_2.sql must be packaged in bundle");
+                updateSql = new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("{table_prefix}", PREFIX);
+            }
+            for (int run = 0; run < 2; run++) {
+                for (String stmt : updateSql.split(";")) {
+                    if (!stmt.isBlank()) {
+                        st.execute(stmt);
+                    }
+                }
+            }
+
+            try (ResultSet rs = st.executeQuery("SELECT ASSIGN_TYPE, RULE_ID FROM T_CB_OBJECT_GROUP_MEMBER WHERE SCOPE_ID = 's1'")) {
+                Assertions.assertTrue(rs.next());
+                Assertions.assertEquals("MANUAL", rs.getString(1));
+                Assertions.assertNull(rs.getString(2));
+            }
+            try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM T_CB_OBJECT_GROUP_RULE")) {
+                Assertions.assertTrue(rs.next());
+                Assertions.assertEquals(0, rs.getInt(1));
+            }
+            try (ResultSet rs = st.executeQuery("SELECT VERSION FROM T_CB_SCHEMA_INFO WHERE MODULE_ID = 'CB_CE'")) {
+                Assertions.assertTrue(rs.next());
+                Assertions.assertEquals(34, rs.getInt(1));
+            }
+        } finally {
+            try (Stream<Path> walk = Files.walk(v1Dir)) {
+                walk.sorted(Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
             }
         }
     }

@@ -41,6 +41,7 @@ function useRemoteObjectGroups(scope: IObjectGroupScope, api: ObjectGroupsApiSer
   const state = useObservableRef(
     () => ({
       loading: true,
+      initialized: false,
       busy: false,
       error: '',
       conflict: false,
@@ -138,29 +139,42 @@ function useRemoteObjectGroups(scope: IObjectGroupScope, api: ObjectGroupsApiSer
       },
 
       async load() {
-        this.loading = true;
+        if (!this.initialized) {
+          this.loading = true;
+        } else {
+          this.busy = true;
+        }
+
         this.error = '';
         this.conflict = false;
+
         try {
           const data = await this.api.load(this.scope);
+
           runInAction(() => {
             this.revision = data.catalog.revision;
             this.groups = toClientGroups(data.catalog.groups);
             this.routines = data.routines;
             this.memberMap = new Map(data.catalog.members.map(member => [member.objectId, member.groupId]));
+
             if (this.selectedGroup !== 'all' && this.selectedGroup !== ROOT_GROUP_ID && !this.groups.some(g => g.id === this.selectedGroup)) {
               this.selectedGroup = 'all';
             }
+
             if (this.targetGroup !== ROOT_GROUP_ID && !this.groups.some(g => g.id === this.targetGroup)) {
               this.targetGroup = ROOT_GROUP_ID;
             }
+
             this.selectedIds = new Set([...this.selectedIds].filter(id => data.routines.some(r => r.objectId === id)));
+            this.initialized = true;
             this.loading = false;
+            this.busy = false;
           });
         } catch (error) {
           runInAction(() => {
             this.error = error instanceof Error ? error.message : String(error);
             this.loading = false;
+            this.busy = false;
           });
         }
       },
@@ -267,6 +281,7 @@ function useRemoteObjectGroups(scope: IObjectGroupScope, api: ObjectGroupsApiSer
       scope: observable.ref,
       api: observable.ref,
       loading: observable.ref,
+      initialized: observable.ref,
       busy: observable.ref,
       error: observable.ref,
       conflict: observable.ref,

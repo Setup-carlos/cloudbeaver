@@ -433,6 +433,12 @@ public class ObjectGroupsStore {
                     groupId
                 );
             }
+            executeUpdate(
+                db,
+                "UPDATE {table_prefix}CB_OBJECT_GROUP_RULE SET ENABLED = 'N', TARGET_GROUP_ID = NULL WHERE SCOPE_ID = ? AND TARGET_GROUP_ID = ?",
+                scopeId,
+                groupId
+            );
             try {
                 executeUpdate(
                     db,
@@ -638,10 +644,20 @@ public class ObjectGroupsStore {
             assertVisible(objectId, visibleObjectIds);
             String currentGroupId = readMemberGroupId(db, scopeId, objectId);
             if (ROOT_GROUP_ID.equals(targetGroupId)) {
-                if (currentGroupId != null) {
+                if (currentGroupId == null) {
                     executeUpdate(
                         db,
-                        "DELETE FROM {table_prefix}CB_OBJECT_GROUP_MEMBER WHERE SCOPE_ID = ? AND OBJECT_ID = ?",
+                        "INSERT INTO {table_prefix}CB_OBJECT_GROUP_MEMBER (SCOPE_ID, OBJECT_ID, GROUP_ID, ASSIGN_TYPE, RULE_ID) VALUES (?, ?, ?, 'EXCLUDED', NULL)",
+                        scopeId,
+                        objectId,
+                        ROOT_GROUP_ID
+                    );
+                    movedCount++;
+                } else if (!ROOT_GROUP_ID.equals(currentGroupId)) {
+                    executeUpdate(
+                        db,
+                        "UPDATE {table_prefix}CB_OBJECT_GROUP_MEMBER SET GROUP_ID = ?, ASSIGN_TYPE = 'EXCLUDED', RULE_ID = NULL WHERE SCOPE_ID = ? AND OBJECT_ID = ?",
+                        ROOT_GROUP_ID,
                         scopeId,
                         objectId
                     );
@@ -650,7 +666,7 @@ public class ObjectGroupsStore {
             } else if (currentGroupId == null) {
                 executeUpdate(
                     db,
-                    "INSERT INTO {table_prefix}CB_OBJECT_GROUP_MEMBER (SCOPE_ID, OBJECT_ID, GROUP_ID) VALUES (?, ?, ?)",
+                    "INSERT INTO {table_prefix}CB_OBJECT_GROUP_MEMBER (SCOPE_ID, OBJECT_ID, GROUP_ID, ASSIGN_TYPE, RULE_ID) VALUES (?, ?, ?, 'MANUAL', NULL)",
                     scopeId,
                     objectId,
                     targetGroupId
@@ -659,7 +675,7 @@ public class ObjectGroupsStore {
             } else if (!targetGroupId.equals(currentGroupId)) {
                 executeUpdate(
                     db,
-                    "UPDATE {table_prefix}CB_OBJECT_GROUP_MEMBER SET GROUP_ID = ? WHERE SCOPE_ID = ? AND OBJECT_ID = ?",
+                    "UPDATE {table_prefix}CB_OBJECT_GROUP_MEMBER SET GROUP_ID = ?, ASSIGN_TYPE = 'MANUAL', RULE_ID = NULL WHERE SCOPE_ID = ? AND OBJECT_ID = ?",
                     targetGroupId,
                     scopeId,
                     objectId

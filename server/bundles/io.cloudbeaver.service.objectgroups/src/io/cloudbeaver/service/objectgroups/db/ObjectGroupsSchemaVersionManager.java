@@ -41,7 +41,7 @@ import java.util.WeakHashMap;
 public class ObjectGroupsSchemaVersionManager implements SQLSchemaVersionManager {
 
     public static final String MODULE_ID = "CB_OBJGRP";
-    public static final int CURRENT_VERSION = 1;
+    public static final int CURRENT_VERSION = 2;
     private static final String CREATE_SCRIPT = "db/cb_objgrp_create";
     private static final String UPDATE_SCRIPT_PREFIX = "db/cb_objgrp_update_";
 

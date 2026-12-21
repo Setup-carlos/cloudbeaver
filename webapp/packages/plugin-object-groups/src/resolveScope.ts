@@ -14,6 +14,19 @@ export interface IObjectGroupScope {
   schemaName: string;
 }
 
+const SUPPORTED_PROVIDERS = new Set(['dws', 'gaussdb', 'postgresql']);
+
+export function isSupportedObjectGroupDriver(driverId: string | undefined): boolean {
+  if (!driverId) {
+    return false;
+  }
+
+  const separatorIndex = driverId.indexOf(':');
+  const providerId = (separatorIndex >= 0 ? driverId.slice(0, separatorIndex) : driverId).toLowerCase();
+
+  return SUPPORTED_PROVIDERS.has(providerId);
+}
+
 export function resolveObjectGroupScope(
   node: Pick<NavNode, 'uri' | 'name' | 'objectFeatures'> | undefined,
   getParents: (uri: string) => readonly string[],

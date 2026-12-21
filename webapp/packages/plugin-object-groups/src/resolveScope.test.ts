@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { EObjectFeature } from '@cloudbeaver/core-navigation-tree';
 
-import { resolveObjectGroupScope } from './resolveScope.js';
+import { isSupportedObjectGroupDriver, resolveObjectGroupScope } from './resolveScope.js';
 
 describe('resolveObjectGroupScope', () => {
   it('resolves project, connection, catalog, and schema from ancestor nodes', () => {
@@ -57,5 +57,18 @@ describe('resolveObjectGroupScope', () => {
         () => undefined,
       ),
     ).toBeUndefined();
+  });
+});
+
+describe('isSupportedObjectGroupDriver', () => {
+  it('allows only GaussDB/DWS and PostgreSQL driver providers', () => {
+    expect(isSupportedObjectGroupDriver('dws:dws-jdbc')).toBe(true);
+    expect(isSupportedObjectGroupDriver('gaussdb:gaussdb-jdbc')).toBe(true);
+    expect(isSupportedObjectGroupDriver('postgresql:postgres-jdbc')).toBe(true);
+    expect(isSupportedObjectGroupDriver('PostgreSQL:postgres-jdbc')).toBe(true);
+    expect(isSupportedObjectGroupDriver('mysql:mysql8')).toBe(false);
+    expect(isSupportedObjectGroupDriver('oracle:oracle_thin')).toBe(false);
+    expect(isSupportedObjectGroupDriver('h2_v2:h2-embedded')).toBe(false);
+    expect(isSupportedObjectGroupDriver(undefined)).toBe(false);
   });
 });

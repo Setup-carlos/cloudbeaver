@@ -188,4 +188,11 @@ pnpm --filter @cloudbeaver/plugin-object-groups validate-dependencies
 
 - 连接真实 PostgreSQL / GaussDB / DWS 实例完成浏览器内右键打开、例程列表与增删改查回归。
 - CI / 联网环境执行完整 Tycho 打包（重建包含上述修复的 `io.cloudbeaver.service.objectgroups` JAR 与 CE 产品包）及 `CEServerTestSuite`。
-- 待评审/优化：`ObjectGroupsStore.dissolve` 当前会阻止解散包含已删除/改签名（不可见）成员的分组；`RemoteManager.tsx` 每次刷新将 `loading = true` 会卸载表格；`zh.ts` 尚未迁移到 `LocaleService`；`resolveScope.ts` 尚未按目标驱动过滤菜单显示。
+- 待评审/优化：`ObjectGroupsStore.dissolve` 按 PoC-04 语义（`Verify.java:141`）保留对直属成员的可见性校验，阻止解散含不可见成员的分组；`zh.ts` 尚未迁移到 `LocaleService`（Lingui）。
+
+## V1.0 体验收尾与 V1.1 核心引擎验证（2026-12-21）
+
+- **V1.0 体验收尾**：提交 `fbab354ee` 后，前端 `ObjectGroupsBootstrap` 接入 `ConnectionInfoResource` 与 `isSupportedObjectGroupDriver`（仅 `dws` / `gaussdb` / `postgresql` 展示菜单）；`RemoteManager.load` 改为仅首次加载切换 `loading`，刷新走 `busy` 保持树和表格挂载。`plugin-object-groups` `tsc -b`、Vitest **13/13**、`oxlint`（0 error）、`oxfmt --check` 及 `product-default` bundle（19.54s）全部通过。
+- **V1.1 管理库升级与核心引擎**：`ObjectGroupsSchemaVersionManager.CURRENT_VERSION` 升至 `2`，新增 `db/cb_objgrp_update_2.sql`（为 `CB_OBJECT_GROUP_MEMBER` 增加 `ASSIGN_TYPE` / `RULE_ID` 并建 `CB_OBJECT_GROUP_RULE`），`ObjectGroupsStore.assignMembers` 写入 `MANUAL`/`EXCLUDED`，`dissolve` 停用指向已解散组的规则。新增纯 Java 模块 `RoutineRulesEngine` 与 `RoutineExportBuilder`。
+- **实测结果**：针对产品插件 JAR 与 H2 2.1.214 编译并执行 4 套测试（`RoutineKeyResolverTest` 4 项、`ObjectGroupsStoreTest` 6 项含 v1→v2 幂等升级、`RoutineRulesEngineTest` 2 项、`RoutineExportBuilderTest` 2 项），**14/14 全部通过**。
+- **边界**：当前会话未配置 `PG*`/`POSTGRES*`/`GAUSS*`/`DWS*` 测试库环境变量，真实库浏览器端到端回归仍待环境；V1.1 GraphQL 接口与前端规则/导出界面尚未接线；完整 Tycho 重打包仍需在联网或完整 p2 缓存的 CI 环境执行。
