@@ -6,6 +6,7 @@
 |---|---|---|
 | 需求提出或范围改变 | [requirements.md](requirements.md) | 新增 REQ 编号，写明目标、排除项、可验证结果、状态和依赖 |
 | 重要设计决策或实现落地 | `changes/YYYY-MM-DD.md`、[架构](architecture.md)、[评估](assessment.md) | 关联 REQ、影响范围、备选方案、取舍、兼容与回退，记录提交与验证证据 |
+| REQ-004 阶段完成、受阻或进入下一阶段 | [整体开发路线](object-groups/roadmap.md) | 同步阶段状态、下一步、固定提交证据及未验证边界 |
 | 性能验证 | [performance/README.md](performance/README.md) 和单次报告 | 指明环境、样本、指标定义、对照和限制；未测项显式保留 |
 | 发布或回滚 | [首页](README.md)、相应变更记录、`evidence/` | 标明构建、测试、部署分别完成到哪一步，记录制品校验值和遗留问题 |
 

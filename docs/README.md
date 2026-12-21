@@ -7,6 +7,7 @@
 | 如何启动前后端、联调与验证 | [二次开发与本地启动](development.md) |
 | 请求如何到达数据库，在哪里扩展 | [系统架构与代码导航](architecture.md) · [架构图](diagrams/cloudbeaver.svg) |
 | 哪些需求已实现，还缺什么证据 | [二次开发需求台账](requirements.md) |
+| REQ-004 当前做到哪里，接下来开发什么 | [整体开发路线](object-groups/roadmap.md) |
 | 如何按业务管理函数与存储过程 | [REQ-004 需求规格](object-groups/requirements.md) · [技术设计](object-groups/design.md) · [待评审决策](decisions/0003-object-groups.md) |
 | 哪些方案待评审或已采纳，何时重新评估 | [架构决策记录](decisions/README.md) |
 | 为什么裁剪，怎样复现和回退 | [五库版变更记录](changes/2026-12-21.md) |

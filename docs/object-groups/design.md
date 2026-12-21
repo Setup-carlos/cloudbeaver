@@ -1,6 +1,6 @@
 # REQ-004 · 函数与存储过程业务分组技术设计
 
-2026-12-21 · 方案提案，未实施 · [需求规格与验收](requirements.md) · [ADR-0003](../decisions/0003-object-groups.md) · [当前系统架构](../architecture.md)
+2026-12-21 · 方案提案，正式功能未实施 · [整体开发路线](roadmap.md) · [需求规格与验收](requirements.md) · [ADR-0003](../decisions/0003-object-groups.md) · [当前系统架构](../architecture.md)
 
 ## 1. 建议方案
 

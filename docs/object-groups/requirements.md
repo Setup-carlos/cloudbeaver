@@ -1,6 +1,6 @@
 # REQ-004 · 函数与存储过程业务分组需求规格
 
-2026-12-21 · 评审稿，尚未开发 · [需求台账](../requirements.md) · [技术设计](design.md) · [架构决策提案](../decisions/0003-object-groups.md)
+2026-12-21 · 评审稿，正式功能尚未开发 · [整体开发路线](roadmap.md) · [需求台账](../requirements.md) · [技术设计](design.md) · [架构决策提案](../decisions/0003-object-groups.md)
 
 ## 1. 目标和边界
 
